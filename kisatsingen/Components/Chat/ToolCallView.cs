@@ -14,7 +14,7 @@ using static kisatsingen.AIFunctions.WordDocumentTools.WordDocumentToolResults;
 
 namespace kisatsingen.Components.Chat;
 
-// Refusals are stored as Completed, since the tool returned a ToolError instead
+// Refusals are stored as Completed, since the tool returned a ToolRefusal instead
 // of throwing, but the UI shows them as Refused.
 internal enum ToolOutcome
 {
@@ -67,7 +67,7 @@ internal sealed record ToolCallView(ToolCall ToolCall, ToolOutcome Outcome, stri
     private static ToolOutcome ClassifyOutcome(ToolStatus status, JsonElement? result) => status switch
     {
         ToolStatus.Running => ToolOutcome.Running,
-        ToolStatus.Completed when result is { } json && ToolError.IsRefusal(json) => ToolOutcome.Refused,
+        ToolStatus.Completed when result is { } json && ToolRefusal.IsRefusal(json) => ToolOutcome.Refused,
         ToolStatus.Completed => ToolOutcome.Succeeded,
         ToolStatus.Failed => ToolOutcome.Failed,
         ToolStatus.Interrupted => ToolOutcome.Interrupted,
@@ -106,7 +106,7 @@ internal sealed record ToolCallView(ToolCall ToolCall, ToolOutcome Outcome, stri
     private static ToolCallText DescribeSearchWeb(ToolOutcome outcome, JsonElement? result, JsonElement arguments)
     {
         var searchedFor = DescribeSearchedFor(arguments);
-        var refusal = ReadAs<ToolError>(result)?.Error;
+        var refusal = ReadAs<ToolRefusal>(result)?.Message;
         return outcome switch
         {
             ToolOutcome.Running => new(Title: $"Søker {searchedFor}"),

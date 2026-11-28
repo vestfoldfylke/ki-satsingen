@@ -121,7 +121,7 @@ public sealed class CreateMeetingDocumentToolTests
     {
         var result = await InvokeAsync("""{ "title": "T", "kind": "Notice", "meeting": "M", "place": " ", "agendaItems": [ { "item": "1", "description": "D" } ] }""");
 
-        Assert.True(ToolError.IsRefusal(result));
+        Assert.True(ToolRefusal.IsRefusal(result));
         Assert.Contains("place", result.GetProperty("error").GetString());
     }
 
@@ -130,7 +130,7 @@ public sealed class CreateMeetingDocumentToolTests
     {
         var result = await InvokeAsync("""{ "title": "T", "kind": "Notice", "meeting": "M", "agendaItems": [ { "item": "1", "description": "D" }, null ] }""");
 
-        Assert.True(ToolError.IsRefusal(result));
+        Assert.True(ToolRefusal.IsRefusal(result));
         Assert.Contains("Sak 2", result.GetProperty("error").GetString());
     }
 }

@@ -49,13 +49,13 @@ internal static class ReadFileTool
     {
         if (!Guid.TryParse(fileIdText, out var fileId))
         {
-            return new ToolError(KnowledgeFileToolTexts.FileNotFound);
+            return new ToolRefusal(ToolRefusalReason.FileNotFound, KnowledgeFileToolTexts.FileNotFound);
         }
 
         var document = await reader.OpenFileAsync(scope, fileId, ct);
         if (document is null)
         {
-            return new ToolError(KnowledgeFileToolTexts.FileNotFound);
+            return new ToolRefusal(ToolRefusalReason.FileNotFound, KnowledgeFileToolTexts.FileNotFound);
         }
 
         var file = document.File;
@@ -79,7 +79,7 @@ internal static class ReadFileTool
         var rangeError = LineRange.FindError(startLine, endLine, lineCount);
         if (rangeError is not null)
         {
-            return new ToolError(rangeError);
+            return new ToolRefusal(ToolRefusalReason.InvalidLineRange, rangeError);
         }
 
         var window = LineWindow.Read(document.Lines, document.Outline, startLine, endLine, options.MaxReadTokens, options.MaxLineCharacters);

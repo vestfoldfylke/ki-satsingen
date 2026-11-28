@@ -28,7 +28,7 @@ public sealed class ToolInvokerTests
 
         var result = await InvokeAsync(function, []);
 
-        Assert.True(ToolError.IsRefusal(JsonElement.Parse(Assert.IsType<string>(result))));
+        Assert.True(ToolRefusal.IsRefusal(JsonElement.Parse(Assert.IsType<string>(result))));
     }
 
     [Fact]

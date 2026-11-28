@@ -65,32 +65,32 @@ internal static class SearchWebTool
     {
         if (!isWebSearchAllowed)
         {
-            return new ToolError(SearchWebTexts.SearchIsOff);
+            return new ToolRefusal(ToolRefusalReason.SearchIsOff, SearchWebTexts.SearchIsOff);
         }
 
         if (string.IsNullOrWhiteSpace(query))
         {
-            return new ToolError(SearchWebTexts.EmptyQuery);
+            return new ToolRefusal(ToolRefusalReason.EmptyQuery, SearchWebTexts.EmptyQuery);
         }
 
         if (ContainsWebAddress(query))
         {
-            return new ToolError(SearchWebTexts.WebAddressRefused);
+            return new ToolRefusal(ToolRefusalReason.WebAddressInQuery, SearchWebTexts.WebAddressRefused);
         }
 
         if (NationalIdentityNumber.IsIn(query))
         {
-            return new ToolError(SearchWebTexts.NationalIdentityNumberRefused);
+            return new ToolRefusal(ToolRefusalReason.NationalIdentityNumberInQuery, SearchWebTexts.NationalIdentityNumberRefused);
         }
 
         if (!quota.TryStartSearchWebCall())
         {
-            return new ToolError(SearchWebTexts.LimitReached(WebSearchQuota.MaxSearchWebCallsPerTurn));
+            return new ToolRefusal(ToolRefusalReason.SearchLimitReached, SearchWebTexts.LimitReached(WebSearchQuota.MaxSearchWebCallsPerTurn));
         }
 
         if (await RequestAsync(model, logger, query, ct) is not { } response)
         {
-            return new ToolError(SearchWebTexts.NotAvailable);
+            return new ToolRefusal(ToolRefusalReason.SearchUnavailable, SearchWebTexts.NotAvailable);
         }
 
         var billedSearches = CountBilledSearches(response, logger);
@@ -99,7 +99,7 @@ internal static class SearchWebTool
         var content = response.Text.Trim();
         if (content.Length == 0)
         {
-            return new ToolError(SearchWebTexts.NoResult);
+            return new ToolRefusal(ToolRefusalReason.NoSearchResult, SearchWebTexts.NoResult);
         }
 
         return new SearchWebResult(

@@ -51,19 +51,19 @@ internal static class GetOutlineTool
     {
         if (!Guid.TryParse(fileIdText, out var fileId))
         {
-            return new ToolError(KnowledgeFileToolTexts.FileNotFound);
+            return new ToolRefusal(ToolRefusalReason.FileNotFound, KnowledgeFileToolTexts.FileNotFound);
         }
 
         var document = await reader.OpenFileAsync(scope, fileId, ct);
         if (document is null)
         {
-            return new ToolError(KnowledgeFileToolTexts.FileNotFound);
+            return new ToolRefusal(ToolRefusalReason.FileNotFound, KnowledgeFileToolTexts.FileNotFound);
         }
 
         // Stated in the schema, but the factory does not enforce it.
         if (depth is < 1 or > MaxDepth)
         {
-            return new ToolError(KnowledgeFileToolTexts.InvalidDepth);
+            return new ToolRefusal(ToolRefusalReason.InvalidOutlineDepth, KnowledgeFileToolTexts.InvalidDepth);
         }
 
         var lineCount = document.Lines.Length;
@@ -72,7 +72,7 @@ internal static class GetOutlineTool
         var rangeError = LineRange.FindError(startLine, endLine, lineCount);
         if (rangeError is not null)
         {
-            return new ToolError(rangeError);
+            return new ToolRefusal(ToolRefusalReason.InvalidLineRange, rangeError);
         }
 
         var shownDepth = depth ?? options.DefaultOutlineDepth;
