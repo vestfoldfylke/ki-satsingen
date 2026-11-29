@@ -20,7 +20,7 @@ public sealed class ToolCallViewTests
     {
         var view = Build("read_file", """{"fileName":"Budsjett.xlsx","startLine":1,"endLine":80,"lineCount":400,"content":""}""");
 
-        Assert.Equal("Leste «Budsjett.xlsx», linje 1 til 80 av 400", view.Title);
+        Assert.Equal("Leste linje 1 til 80 av 400 i «Budsjett.xlsx»", view.Title);
     }
 
     [Fact]
@@ -39,15 +39,17 @@ public sealed class ToolCallViewTests
 
         var view = Build("read_file", result);
 
-        Assert.Equal("Leste «notat.md», linje 1 til 2 av 2 (lange linjer er kuttet)", view.Title);
+        Assert.Equal("Leste linje 1 til 2 av 2 i «notat.md» (lange linjer er kuttet)", view.Title);
     }
 
     [Fact]
-    public void A_read_of_a_file_too_large_for_one_read_is_titled_as_too_large()
+    public void A_read_of_a_file_too_large_for_one_read_says_the_ai_reads_parts_of_it_instead()
     {
         var view = Build("read_file", """{"fileName":"rapport.pdf","lineCount":4210,"estimatedTokens":48000,"continuation":"Bruk get_outline."}""");
 
-        Assert.Equal(("«rapport.pdf» er for stor til å leses på én gang", null), (view.Title, view.UserFriendlyResult));
+        Assert.Equal(
+            ("«rapport.pdf» er for stor til å leses på én gang", "KI-en leser vanligvis heller de relevante delene."),
+            (view.Title, view.UserFriendlyResult));
     }
 
     [Fact]
@@ -85,12 +87,34 @@ public sealed class ToolCallViewTests
     }
 
     [Fact]
-    public void A_refused_read_is_shown_as_a_refusal()
+    public void A_refusal_is_titled_with_its_reason_and_says_what_happens_next()
+    {
+        var view = Build("read_file", """{"reason":"InvalidLineRange","error":"Filen har 12 linjer. Velg startLine mellom 1 og 12."}""");
+
+        Assert.Equal(
+            (ToolOutcome.Refused,
+                "KI-en ba om en del av filen som ikke finnes",
+                "KI-en får vite hva som var feil, og retter det vanligvis selv."),
+            (view.Outcome, view.Title, view.UserFriendlyResult));
+    }
+
+    [Fact]
+    public void A_refusal_whose_reason_does_not_say_what_happened_is_titled_with_what_the_tool_could_not_do()
+    {
+        var view = Build("read_file", """{"reason":"InvalidArguments","error":"Argumentene til read_file kunne ikke leses."}""");
+
+        Assert.Equal(
+            ("Kunne ikke lese filen", "KI-en gjorde en feil, men retter det vanligvis selv."),
+            (view.Title, view.UserFriendlyResult));
+    }
+
+    [Fact]
+    public void A_refusal_stored_without_a_reason_is_titled_with_what_the_tool_could_not_do()
     {
         var view = Build("read_file", """{"error":"Fant ikke filen."}""");
 
         Assert.Equal(
-            (ToolOutcome.Refused, "Prøvde å lese filen", (string?)null),
+            (ToolOutcome.Refused, "Kunne ikke lese filen", (string?)null),
             (view.Outcome, view.Title, view.UserFriendlyResult));
     }
 
@@ -131,11 +155,13 @@ public sealed class ToolCallViewTests
     }
 
     [Fact]
-    public void A_failed_call_says_what_failed()
+    public void A_failed_call_says_what_could_not_be_done_and_that_the_model_is_told()
     {
         var view = Build("read_file", "Error: Function failed.", ToolStatus.Failed);
 
-        Assert.Equal("Leser filen (feilet)", view.Title);
+        Assert.Equal(
+            ("Kunne ikke lese filen – noe gikk galt", "KI-en får vite at det ikke gikk."),
+            (view.Title, view.UserFriendlyResult));
     }
 
     [Fact]
@@ -202,41 +228,24 @@ public sealed class ToolCallViewTests
         Assert.Equal(("Søkte etter «skoleskyss» på nettet", null), (view.Title, view.UserFriendlyResult));
     }
 
-    [Theory]
-    [InlineData(SearchWebTexts.EmptyQuery, "Søket var tomt.")]
-    [InlineData(SearchWebTexts.WebAddressRefused, "Søket kan ikke inneholde nettadresser.")]
-    [InlineData(SearchWebTexts.NationalIdentityNumberRefused, "Søket kan ikke inneholde fødselsnummer.")]
-    [InlineData(SearchWebTexts.NotAvailable, "Nettsøket var ikke tilgjengelig.")]
-    [InlineData(SearchWebTexts.NoResult, "Søket ga ingen treff.")]
-    public void A_refused_search_tells_the_user_why_in_words_of_its_own(string refusal, string reason)
+    [Fact]
+    public void A_search_refused_because_search_is_off_tells_the_user_how_to_turn_it_on()
     {
-        var view = Build("search_web", JsonSerializer.Serialize(new { error = refusal }), arguments: SearchArguments);
+        var view = Build("search_web", """{"reason":"SearchIsOff","error":"Nettsøk er av."}""", arguments: SearchArguments);
 
-        Assert.Equal(("Prøvde å søke etter «skoleskyss» på nettet", reason), (view.Title, view.UserFriendlyResult));
+        Assert.Equal(
+            ("Kunne ikke søke – nettsøk er av", "Trykk på plusstegnet ved meldingsfeltet hvis du vil slå på «Nettsøk»."),
+            (view.Title, view.UserFriendlyResult));
     }
 
     [Fact]
-    public void A_search_refused_because_search_was_off_says_only_that()
+    public void A_search_that_found_nothing_is_titled_as_a_search_that_ran()
     {
-        var view = Build("search_web", JsonSerializer.Serialize(new { error = SearchWebTexts.SearchIsOff }), arguments: SearchArguments);
+        var view = Build("search_web", """{"reason":"NoSearchResult","error":"Søket ga ikke noe svar."}""", arguments: SearchArguments);
 
-        Assert.Equal(("Søkte ikke – nettsøk er av", null), (view.Title, view.UserFriendlyResult));
-    }
-
-    [Fact]
-    public void A_search_refused_at_the_limit_tells_the_user_the_limit()
-    {
-        var view = Build("search_web", JsonSerializer.Serialize(new { error = SearchWebTexts.LimitReached(3) }), arguments: SearchArguments);
-
-        Assert.Equal("Det kan bare søkes 3 ganger per svar.", view.UserFriendlyResult);
-    }
-
-    [Fact]
-    public void A_search_refused_for_an_unknown_reason_gives_no_reason()
-    {
-        var view = Build("search_web", """{"error":"En melding som ikke finnes lenger."}""", arguments: SearchArguments);
-
-        Assert.Null(view.UserFriendlyResult);
+        Assert.Equal(
+            ("Søkte etter «skoleskyss» på nettet – ingen treff", "KI-en kan prøve andre stikkord."),
+            (view.Title, view.UserFriendlyResult));
     }
 
     [Fact]
@@ -245,6 +254,14 @@ public sealed class ToolCallViewTests
         var view = Build("list_presentation_pictures", """{"pictures":[{"pictureId":"fjord","description":"A fjord"},{"pictureId":"skog","description":"A forest"}]}""", arguments: "{}");
 
         Assert.Equal("Så hvilke bilder presentasjonen kan bruke (2 bilder)", view.Title);
+    }
+
+    [Fact]
+    public void A_picture_list_shows_each_picture_by_its_id()
+    {
+        var view = Build("list_presentation_pictures", """{"pictures":[{"pictureId":"fjord","description":"A fjord"},{"pictureId":"skog","description":"A forest"}]}""", arguments: "{}");
+
+        Assert.Equal("fjord\nskog", view.UserFriendlyResult);
     }
 
     private const string SearchArguments = """{"query":"skoleskyss"}""";
@@ -264,6 +281,14 @@ public sealed class ToolCallViewTests
         Assert.Equal(
             ("Budsjett.pptx", "Budsjett", PresentationTheme.VannFjord, "Innledning"),
             (download.FileName, download.Spec.Title, download.Spec.Theme, download.Spec.Slides[0].Title));
+    }
+
+    [Fact]
+    public void A_created_presentation_says_which_colour_theme_it_uses()
+    {
+        var view = Build("create_presentation", PresentationResult, arguments: PresentationArguments);
+
+        Assert.Equal("Presentasjonen bruker fargetemaet «Vann og fjord».", view.UserFriendlyResult);
     }
 
     [Fact]
@@ -306,6 +331,14 @@ public sealed class ToolCallViewTests
     }
 
     [Fact]
+    public void A_created_word_document_says_which_template_it_uses()
+    {
+        var view = Build("create_word_document", WordDocumentResult, arguments: WordDocumentArguments);
+
+        Assert.Equal("Dokumentet bruker den enkle malen.", view.UserFriendlyResult);
+    }
+
+    [Fact]
     public void A_refused_word_document_offers_no_download()
     {
         var view = Build("create_word_document", """{"error":"Blokk 1: text er tom."}""", arguments: WordDocumentArguments);
@@ -331,6 +364,19 @@ public sealed class ToolCallViewTests
 
         var download = Assert.IsType<GeneratedFile.MeetingDocument>(view.Download);
         Assert.Equal(("Laget møtedokumentet «Referat.docx»", "Styremøte"), (view.Title, download.Spec.Meeting));
+    }
+
+    [Theory]
+    [InlineData("Notice", "Dokumentet er en møteinnkalling.")]
+    [InlineData("Minutes", "Dokumentet er et referat.")]
+    public void A_created_meeting_document_says_whether_it_is_a_notice_or_minutes(string kind, string expected)
+    {
+        var view = Build(
+            "create_meeting_document",
+            """{"fileName":"Møte.docx","agendaItemCount":1}""",
+            arguments: $$"""{ "title": "Møte", "kind": "{{kind}}", "agendaItems": [ { "description": "Budsjett" } ] }""");
+
+        Assert.Equal(expected, view.UserFriendlyResult);
     }
 
     [Theory]

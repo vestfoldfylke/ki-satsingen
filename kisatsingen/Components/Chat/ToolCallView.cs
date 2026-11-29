@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using kisatsingen.AIFunctions;
@@ -7,6 +8,9 @@ using kisatsingen.AIFunctions.WebSearch;
 using kisatsingen.AIFunctions.WordDocumentTools;
 using kisatsingen.Services.Chat;
 using kisatsingen.Services.GeneratedFiles;
+using kisatsingen.Services.MeetingDocuments;
+using kisatsingen.Services.Presentations;
+using kisatsingen.Services.WordDocuments;
 using static kisatsingen.AIFunctions.KnowledgeFileTools.KnowledgeFileToolResults;
 using static kisatsingen.AIFunctions.PresentationTools.PresentationToolResults;
 using static kisatsingen.AIFunctions.WebSearch.SearchWebResults;
@@ -38,6 +42,7 @@ internal sealed record ToolCallView(ToolCall ToolCall, ToolOutcome Outcome, stri
     };
 
     private const string SearchQueryArgument = "query";
+    private const string FailedBody = "KI-en får vite at det ikke gikk.";
 
     public static ToolCallView Build(ToolCall toolCall)
     {
@@ -78,11 +83,12 @@ internal sealed record ToolCallView(ToolCall ToolCall, ToolOutcome Outcome, stri
 
     private static ToolCallText Describe(ToolCall toolCall, ToolOutcome outcome, JsonElement? result)
     {
-        if (outcome is ToolOutcome.Interrupted or ToolOutcome.Failed)
+        // The turn's notice says why the answer stopped, so an interrupted tool
+        // call is titled only with what it was doing.
+        if (outcome is ToolOutcome.Interrupted)
         {
             var runningTitle = Describe(toolCall, ToolOutcome.Running, result).Title;
-            var stoppedBy = outcome is ToolOutcome.Interrupted ? "avbrutt" : "feilet";
-            return new(Title: $"{runningTitle} ({stoppedBy})");
+            return new(Title: $"{runningTitle} (avbrutt)");
         }
 
         return toolCall.ToolName switch
@@ -95,7 +101,7 @@ internal sealed record ToolCallView(ToolCall ToolCall, ToolOutcome Outcome, stri
             CreateWordDocumentTool.Name => DescribeCreateWordDocument(outcome, result, toolCall.Arguments),
             CreateMeetingDocumentTool.Name => DescribeCreateMeetingDocument(outcome, result, toolCall.Arguments),
             SearchWebTool.Name => DescribeSearchWeb(outcome, result, toolCall.Arguments),
-            _ => DescribeUnknownTool(toolCall.ToolName, outcome)
+            _ => DescribeUnknownTool(toolCall.ToolName, outcome, result)
         };
     }
 
@@ -106,7 +112,7 @@ internal sealed record ToolCallView(ToolCall ToolCall, ToolOutcome Outcome, stri
     private static ToolCallText DescribeSearchWeb(ToolOutcome outcome, JsonElement? result, JsonElement arguments)
     {
         var searchedFor = DescribeSearchedFor(arguments);
-        var refusal = ReadAs<ToolRefusal>(result)?.Message;
+        var couldNotTitle = $"Kunne ikke søke {searchedFor}";
         return outcome switch
         {
             ToolOutcome.Running => new(Title: $"Søker {searchedFor}"),
@@ -116,8 +122,12 @@ internal sealed record ToolCallView(ToolCall ToolCall, ToolOutcome Outcome, stri
                     ? "Ingen"
                     : string.Join('\n', sources.Select(source => source.Title is { } title ? $"{title} – {source.Url}" : source.Url)))),
             ToolOutcome.Succeeded => new(Title: $"Søkte {searchedFor}"),
-            ToolOutcome.Refused when refusal == SearchWebTexts.SearchIsOff => new(Title: "Søkte ikke – nettsøk er av"),
-            _ => new(Title: $"Prøvde å søke {searchedFor}", UserFriendlyResult: DescribeSearchRefusal(refusal))
+            // The search ran, so it is titled as done, with the query that found nothing.
+            ToolOutcome.Refused when ReadAs<ToolRefusal>(result)?.Reason is ToolRefusalReason.NoSearchResult =>
+                DescribeRefusal($"Søkte {searchedFor} – ingen treff", result),
+            ToolOutcome.Refused => DescribeRefusal(couldNotTitle, result),
+            ToolOutcome.Failed => DescribeFailure(couldNotTitle),
+            _ => throw new UnreachableException()
         };
     }
 
@@ -140,55 +150,58 @@ internal sealed record ToolCallView(ToolCall ToolCall, ToolOutcome Outcome, stri
     private static bool IsSite(string word) =>
         word.Length > SearchWebTool.SitePrefix.Length && word.StartsWith(SearchWebTool.SitePrefix, StringComparison.OrdinalIgnoreCase);
 
-    // The refusals are written for the model, so each is told to the user in
-    // words of its own. A message not known here, such as one stored before a
-    // text changed, shows no reason, and the raw data still has it.
-    private static string? DescribeSearchRefusal(string? refusal) =>
-        refusal switch
+    private static ToolCallText DescribeListFiles(ToolOutcome outcome, JsonElement? result)
+    {
+        const string couldNotTitle = "Kunne ikke se hvilke filer som er tilgjengelige";
+        return outcome switch
         {
-            SearchWebTexts.EmptyQuery => "Søket var tomt.",
-            SearchWebTexts.WebAddressRefused => "Søket kan ikke inneholde nettadresser.",
-            SearchWebTexts.NationalIdentityNumberRefused => "Søket kan ikke inneholde fødselsnummer.",
-            SearchWebTexts.NotAvailable => "Nettsøket var ikke tilgjengelig.",
-            SearchWebTexts.NoResult => "Søket ga ingen treff.",
-            { } error when error == SearchWebTexts.LimitReached(WebSearchQuota.MaxSearchWebCallsPerTurn) =>
-                $"Det kan bare søkes {WebSearchQuota.MaxSearchWebCallsPerTurn} ganger per svar.",
-            _ => null
+            ToolOutcome.Running => new(Title: "Ser hvilke filer som er tilgjengelige"),
+            ToolOutcome.Succeeded when ReadAs<ListFilesResult>(result) is { Files: { } files } => new(
+                Title: "Så hvilke filer som er tilgjengelige",
+                UserFriendlyResult: files.Count == 0 ? "Ingen filer" : string.Join('\n', files.Select(file => file.FileName))),
+            ToolOutcome.Succeeded => new(Title: "Så hvilke filer som er tilgjengelige"),
+            ToolOutcome.Refused => DescribeRefusal(couldNotTitle, result),
+            ToolOutcome.Failed => DescribeFailure(couldNotTitle),
+            _ => throw new UnreachableException()
         };
+    }
 
-    private static ToolCallText DescribeListFiles(ToolOutcome outcome, JsonElement? result) => outcome switch
+    private static ToolCallText DescribeOutline(ToolOutcome outcome, JsonElement? result)
     {
-        ToolOutcome.Running => new(Title: "Ser hvilke filer som er tilgjengelige"),
-        ToolOutcome.Succeeded when ReadAs<ListFilesResult>(result) is { Files: { } files } => new(
-            Title: "Så hvilke filer som er tilgjengelige",
-            UserFriendlyResult: files.Count == 0 ? "Ingen filer" : string.Join('\n', files.Select(file => file.FileName))),
-        ToolOutcome.Succeeded => new(Title: "Så hvilke filer som er tilgjengelige"),
-        _ => new(Title: "Prøvde å se hvilke filer som er tilgjengelige")
-    };
+        const string couldNotTitle = "Kunne ikke lage innholdsfortegnelse";
+        return outcome switch
+        {
+            ToolOutcome.Running => new(Title: "Lager innholdsfortegnelse"),
+            ToolOutcome.Succeeded when ReadAs<GetOutlineResult>(result) is { FileName: { } fileName, Entries: { } entries } => new(
+                Title: $"Laget innholdsfortegnelse for «{fileName}»",
+                UserFriendlyResult: entries.Count == 0
+                    ? "Innholdsfortegnelsen er tom"
+                    : string.Join('\n', entries.Select(entry => $"{entry.Title} (linje {entry.StartLine} til {entry.EndLine})"))),
+            ToolOutcome.Succeeded => new(Title: "Laget innholdsfortegnelse"),
+            ToolOutcome.Refused => DescribeRefusal(couldNotTitle, result),
+            ToolOutcome.Failed => DescribeFailure(couldNotTitle),
+            _ => throw new UnreachableException()
+        };
+    }
 
-    private static ToolCallText DescribeOutline(ToolOutcome outcome, JsonElement? result) => outcome switch
+    private static ToolCallText DescribeReadFile(ToolOutcome outcome, JsonElement? result)
     {
-        ToolOutcome.Running => new(Title: "Lager innholdsfortegnelse"),
-        ToolOutcome.Succeeded when ReadAs<GetOutlineResult>(result) is { FileName: { } fileName, Entries: { } entries } => new(
-            Title: $"Laget innholdsfortegnelse for «{fileName}»",
-            UserFriendlyResult: entries.Count == 0
-                ? "Innholdsfortegnelsen er tom"
-                : string.Join('\n', entries.Select(entry => $"{entry.Title} (linje {entry.StartLine} til {entry.EndLine})"))),
-        ToolOutcome.Succeeded => new(Title: "Laget innholdsfortegnelse"),
-        _ => new(Title: "Prøvde å lage innholdsfortegnelse")
-    };
-
-    private static ToolCallText DescribeReadFile(ToolOutcome outcome, JsonElement? result) => outcome switch
-    {
-        ToolOutcome.Running => new(Title: "Leser filen"),
-        ToolOutcome.Succeeded when ReadAs<ReadFileResult>(result) is { FileName: { } fileName, Content: { } content } read => new(
-            Title: ReadTitle(fileName, read, content),
-            UserFriendlyResult: WithoutLineNumbers(content)),
-        ToolOutcome.Succeeded when ReadAs<ReadFileTooLargeResult>(result) is { FileName: { } fileName, EstimatedTokens: > 0 } => new(
-            Title: $"«{fileName}» er for stor til å leses på én gang"),
-        ToolOutcome.Succeeded => new(Title: "Leste filen"),
-        _ => new(Title: "Prøvde å lese filen")
-    };
+        const string couldNotTitle = "Kunne ikke lese filen";
+        return outcome switch
+        {
+            ToolOutcome.Running => new(Title: "Leser filen"),
+            ToolOutcome.Succeeded when ReadAs<ReadFileResult>(result) is { FileName: { } fileName, Content: { } content } read => new(
+                Title: ReadTitle(fileName, read, content),
+                UserFriendlyResult: WithoutLineNumbers(content)),
+            ToolOutcome.Succeeded when ReadAs<ReadFileTooLargeResult>(result) is { FileName: { } fileName, EstimatedTokens: > 0 } => new(
+                Title: $"«{fileName}» er for stor til å leses på én gang",
+                UserFriendlyResult: "KI-en leser vanligvis heller de relevante delene."),
+            ToolOutcome.Succeeded => new(Title: "Leste filen"),
+            ToolOutcome.Refused => DescribeRefusal(couldNotTitle, result),
+            ToolOutcome.Failed => DescribeFailure(couldNotTitle),
+            _ => throw new UnreachableException()
+        };
+    }
 
     // Titled from what was read, not what was asked, so "hele" is only claimed
     // when every line came back uncut.
@@ -201,60 +214,135 @@ internal sealed record ToolCallView(ToolCall ToolCall, ToolOutcome Outcome, stri
         }
 
         var cutNote = hasCutLines ? " (lange linjer er kuttet)" : "";
-        return $"Leste «{fileName}», linje {read.StartLine} til {read.EndLine} av {read.LineCount}{cutNote}";
+        return $"Leste linje {read.StartLine} til {read.EndLine} av {read.LineCount} i «{fileName}»{cutNote}";
     }
 
     // The file is built from the arguments, which the tool accepted, so the
     // download needs nothing stored beyond the tool call itself.
-    private static ToolCallText DescribeCreatePresentation(ToolOutcome outcome, JsonElement? result, JsonElement arguments) => outcome switch
+    private static ToolCallText DescribeCreatePresentation(ToolOutcome outcome, JsonElement? result, JsonElement arguments)
     {
-        ToolOutcome.Running => new(Title: "Lager presentasjon"),
-        ToolOutcome.Succeeded when ReadAs<PresentationCreatedResult>(result) is { FileName: { } fileName } created
-            && CreatePresentationTool.ReadArguments(arguments) is { } spec => new(
-                Title: $"Laget presentasjonen «{fileName}» ({created.SlideCount} lysbilder)",
-                Download: new GeneratedFile.Presentation(fileName, spec)),
-        ToolOutcome.Succeeded => new(Title: "Laget presentasjon"),
-        _ => new(Title: "Prøvde å lage presentasjon")
+        const string couldNotTitle = "Kunne ikke lage presentasjon";
+        return outcome switch
+        {
+            ToolOutcome.Running => new(Title: "Lager presentasjon"),
+            ToolOutcome.Succeeded when ReadAs<PresentationCreatedResult>(result) is { FileName: { } fileName } created
+                && CreatePresentationTool.ReadArguments(arguments) is { } spec => new(
+                    Title: $"Laget presentasjonen «{fileName}» ({created.SlideCount} lysbilder)",
+                    UserFriendlyResult: $"Presentasjonen bruker fargetemaet «{DescribeTheme(spec.Theme)}».",
+                    Download: new GeneratedFile.Presentation(fileName, spec)),
+            ToolOutcome.Succeeded => new(Title: "Laget presentasjon"),
+            ToolOutcome.Refused => DescribeRefusal(couldNotTitle, result),
+            ToolOutcome.Failed => DescribeFailure(couldNotTitle),
+            _ => throw new UnreachableException()
+        };
+    }
+
+    private static string DescribeTheme(PresentationTheme theme) => theme switch
+    {
+        PresentationTheme.SivStrand => "Siv og strand",
+        PresentationTheme.VannFjord => "Vann og fjord",
+        PresentationTheme.BarkNype => "Bark og nype",
+        PresentationTheme.GranKorn => "Gran og korn",
+        _ => throw new ArgumentOutOfRangeException(nameof(theme), theme, "A presentation theme with no name for the user.")
     };
 
     // Built from the arguments like a presentation; see DescribeCreatePresentation.
-    private static ToolCallText DescribeCreateWordDocument(ToolOutcome outcome, JsonElement? result, JsonElement arguments) => outcome switch
+    private static ToolCallText DescribeCreateWordDocument(ToolOutcome outcome, JsonElement? result, JsonElement arguments)
     {
-        ToolOutcome.Running => new(Title: "Lager Word-dokument"),
-        ToolOutcome.Succeeded when ReadAs<WordDocumentCreatedResult>(result) is { FileName: { } fileName }
-            && CreateWordDocumentTool.ReadArguments(arguments) is { } spec => new(
-                Title: $"Laget Word-dokumentet «{fileName}»",
-                Download: new GeneratedFile.WordDocument(fileName, spec)),
-        ToolOutcome.Succeeded => new(Title: "Laget Word-dokument"),
-        _ => new(Title: "Prøvde å lage Word-dokument")
+        const string couldNotTitle = "Kunne ikke lage Word-dokument";
+        return outcome switch
+        {
+            ToolOutcome.Running => new(Title: "Lager Word-dokument"),
+            ToolOutcome.Succeeded when ReadAs<WordDocumentCreatedResult>(result) is { FileName: { } fileName }
+                && CreateWordDocumentTool.ReadArguments(arguments) is { } spec => new(
+                    Title: $"Laget Word-dokumentet «{fileName}»",
+                    UserFriendlyResult: DescribeTemplate(spec.Template),
+                    Download: new GeneratedFile.WordDocument(fileName, spec)),
+            ToolOutcome.Succeeded => new(Title: "Laget Word-dokument"),
+            ToolOutcome.Refused => DescribeRefusal(couldNotTitle, result),
+            ToolOutcome.Failed => DescribeFailure(couldNotTitle),
+            _ => throw new UnreachableException()
+        };
+    }
+
+    private static string DescribeTemplate(WordDocumentTemplate template) => template switch
+    {
+        WordDocumentTemplate.Simple => "Dokumentet bruker den enkle malen.",
+        WordDocumentTemplate.Report => "Dokumentet bruker rapportmalen.",
+        _ => throw new ArgumentOutOfRangeException(nameof(template), template, "A Word template with no text for the user.")
     };
 
-    private static ToolCallText DescribeCreateMeetingDocument(ToolOutcome outcome, JsonElement? result, JsonElement arguments) => outcome switch
+    private static ToolCallText DescribeCreateMeetingDocument(ToolOutcome outcome, JsonElement? result, JsonElement arguments)
     {
-        ToolOutcome.Running => new(Title: "Lager møtedokument"),
-        ToolOutcome.Succeeded when ReadAs<MeetingDocumentCreatedResult>(result) is { FileName: { } fileName }
-            && CreateMeetingDocumentTool.ReadArguments(arguments) is { } spec => new(
-                Title: $"Laget møtedokumentet «{fileName}»",
-                Download: new GeneratedFile.MeetingDocument(fileName, spec)),
-        ToolOutcome.Succeeded => new(Title: "Laget møtedokument"),
-        _ => new(Title: "Prøvde å lage møtedokument")
+        const string couldNotTitle = "Kunne ikke lage møtedokument";
+        return outcome switch
+        {
+            ToolOutcome.Running => new(Title: "Lager møtedokument"),
+            ToolOutcome.Succeeded when ReadAs<MeetingDocumentCreatedResult>(result) is { FileName: { } fileName }
+                && CreateMeetingDocumentTool.ReadArguments(arguments) is { } spec => new(
+                    Title: $"Laget møtedokumentet «{fileName}»",
+                    UserFriendlyResult: DescribeMeetingKind(spec.Kind),
+                    Download: new GeneratedFile.MeetingDocument(fileName, spec)),
+            ToolOutcome.Succeeded => new(Title: "Laget møtedokument"),
+            ToolOutcome.Refused => DescribeRefusal(couldNotTitle, result),
+            ToolOutcome.Failed => DescribeFailure(couldNotTitle),
+            _ => throw new UnreachableException()
+        };
+    }
+
+    private static string DescribeMeetingKind(MeetingDocumentKind kind) => kind switch
+    {
+        MeetingDocumentKind.Notice => "Dokumentet er en møteinnkalling.",
+        MeetingDocumentKind.Minutes => "Dokumentet er et referat.",
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "A meeting document kind with no text for the user.")
     };
 
-    private static ToolCallText DescribeListPresentationPictures(ToolOutcome outcome, JsonElement? result) => outcome switch
+    private static ToolCallText DescribeListPresentationPictures(ToolOutcome outcome, JsonElement? result)
     {
-        ToolOutcome.Running => new(Title: "Ser hvilke bilder presentasjonen kan bruke"),
-        ToolOutcome.Succeeded when ReadAs<PresentationPicturesResult>(result) is { Pictures: { } pictures } => new(
-            Title: $"Så hvilke bilder presentasjonen kan bruke ({pictures.Count} bilder)"),
-        ToolOutcome.Succeeded => new(Title: "Så hvilke bilder presentasjonen kan bruke"),
-        _ => new(Title: "Prøvde å se hvilke bilder presentasjonen kan bruke")
-    };
+        const string couldNotTitle = "Kunne ikke se hvilke bilder presentasjonen kan bruke";
+        return outcome switch
+        {
+            ToolOutcome.Running => new(Title: "Ser hvilke bilder presentasjonen kan bruke"),
+            ToolOutcome.Succeeded when ReadAs<PresentationPicturesResult>(result) is { Pictures: { } pictures } => new(
+                Title: $"Så hvilke bilder presentasjonen kan bruke ({pictures.Count} bilder)",
+                UserFriendlyResult: pictures.Count == 0 ? "Ingen bilder" : string.Join('\n', pictures.Select(picture => picture.PictureId))),
+            ToolOutcome.Succeeded => new(Title: "Så hvilke bilder presentasjonen kan bruke"),
+            ToolOutcome.Refused => DescribeRefusal(couldNotTitle, result),
+            ToolOutcome.Failed => DescribeFailure(couldNotTitle),
+            _ => throw new UnreachableException()
+        };
+    }
 
-    private static ToolCallText DescribeUnknownTool(string toolName, ToolOutcome outcome) => outcome switch
+    private static ToolCallText DescribeUnknownTool(string toolName, ToolOutcome outcome, JsonElement? result)
     {
-        ToolOutcome.Running => new(Title: $"Bruker verktøyet {toolName}"),
-        ToolOutcome.Succeeded => new(Title: $"Brukte verktøyet {toolName}"),
-        _ => new(Title: $"Prøvde å bruke verktøyet {toolName}")
-    };
+        var couldNotTitle = $"Kunne ikke bruke verktøyet {toolName}";
+        return outcome switch
+        {
+            ToolOutcome.Running => new(Title: $"Bruker verktøyet {toolName}"),
+            ToolOutcome.Succeeded => new(Title: $"Brukte verktøyet {toolName}"),
+            ToolOutcome.Refused => DescribeRefusal(couldNotTitle, result),
+            ToolOutcome.Failed => DescribeFailure(couldNotTitle),
+            _ => throw new UnreachableException()
+        };
+    }
+
+    // An exception in the tool: the app's fault, not the model's or the user's.
+    private static ToolCallText DescribeFailure(string couldNotTitle) =>
+        new(Title: $"{couldNotTitle} – noe gikk galt", UserFriendlyResult: FailedBody);
+
+    // The fallback title is used when the reason has no title of its own, or no
+    // readable reason was stored. The message is written for the model, so it is
+    // never shown.
+    private static ToolCallText DescribeRefusal(string fallbackTitle, JsonElement? result)
+    {
+        if (ReadAs<ToolRefusal>(result)?.Reason is not { } reason)
+        {
+            return new(Title: fallbackTitle);
+        }
+
+        var text = ToolRefusalText.For(reason);
+        return new(Title: text.Title ?? fallbackTitle, UserFriendlyResult: text.Body);
+    }
 
     private static T? ReadAs<T>(JsonElement? result) where T : class =>
         result is { } json ? ToolFunction.ReadResult<T>(json) : null;
