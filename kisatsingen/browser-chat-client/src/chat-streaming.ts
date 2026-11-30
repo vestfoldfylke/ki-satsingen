@@ -260,6 +260,7 @@ function renderInto(el: HTMLElement | null, source: string | null | undefined, {
     const html = md.render(source ?? '');
     el.innerHTML = DOMPurify.sanitize(html);
     if (highlight) {
+        // prevents highlightjs from "guessing" which language to style
         el.querySelectorAll('pre code[class*="language-"]').forEach(node => hljs.highlightElement(node as HTMLElement));
         injectCodeBlockCopy(el);
     }

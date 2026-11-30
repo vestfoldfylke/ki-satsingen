@@ -189,15 +189,17 @@ pre > code {
     overflow-x: auto;
 }
 
-/* Codeblocks that doesn't get a "code"-language class from markdownit doesn't need a scroll. */
+/* Codeblocks that doesn't get a "code"-language class from markdownit don't need a scroll for readability. */
 pre > .language-text,
 pre > .language-txt,
 pre > .language-plaintext,
 pre > .language-plain,
 pre > .language-md,
 pre > .language-markdown,
-pre > .language-undefined {
+pre > .language-undefined,
+pre code:not([class*="language-"]) {
     white-space: pre-wrap;
+    overflow-wrap: anywhere;
 }
 
 /* An unbroken identifier or URL would otherwise push past the chat column. */
