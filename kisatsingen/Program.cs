@@ -370,12 +370,21 @@ app.MapStaticAssets();
 // a redirect before the redirect.
 app.MapGet("/", (HttpContext context) =>
 {
-    if (context.Request.Cookies.ContainsKey("has_visisted_before"))
+    const string hasSeenAboutPageCookieName = "has_seen_about_page";
+
+    if (context.Request.Cookies.ContainsKey(hasSeenAboutPageCookieName))
     {
         return Results.Redirect("/new");
     }
 
-    context.Response.Cookies.Append("has_visisted_before", "1", new() { Expires = DateTimeOffset.UtcNow.AddYears(1) });
+    context.Response.Cookies.Append(hasSeenAboutPageCookieName, "1", new CookieOptions
+    {
+        MaxAge = TimeSpan.FromDays(365),
+        Secure = true,
+        HttpOnly = true,
+        SameSite = SameSiteMode.Lax,
+    });
+
     return Results.Redirect("/about");
 });
 
