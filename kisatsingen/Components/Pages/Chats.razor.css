@@ -1,7 +1,7 @@
 .chats-page {
     --chats-content-inset: var(--ds-size-14);
     max-width: 100rem;
-    max-height: calc(100dvh - 2 * var(--ds-size-8));
+    min-height: 0;
 }
 
 .chats-header {
