@@ -189,14 +189,14 @@ pre > code {
     overflow-x: auto;
 }
 
-/* Codeblocks that doesn't get a "code"-language class from markdownit don't need a scroll for readability. */
-pre > .language-text,
-pre > .language-txt,
-pre > .language-plaintext,
-pre > .language-plain,
-pre > .language-md,
-pre > .language-markdown,
-pre > .language-undefined,
+/* Wrap plain text in code blocks. Actual code keeps scrolling horizontally, since wrapping hides its indentation. */
+pre > code.language-text,
+pre > code.language-txt,
+pre > code.language-plaintext,
+pre > code.language-plain,
+pre > code.language-md,
+pre > code.language-markdown,
+pre > code.language-undefined,
 pre code:not([class*="language-"]) {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
