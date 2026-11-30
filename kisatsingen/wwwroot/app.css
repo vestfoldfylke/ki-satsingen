@@ -106,6 +106,15 @@ html {
     overflow-y: auto;
 }
 
+/* On mobile the burger (NavMenu.razor.css) sits on top of the page. Start the scroll
+   area below it so text cannot scroll under it. The chat header shares the row with
+   the burger on purpose, so the chat page is skipped. */
+@media (width <= 640px) {
+    .content:not(:has(.chat-header)) {
+        margin-top: var(--topbar-height);
+    }
+}
+
 /* For plain text pages (not found, error) that want the spacing the layout
    no longer gives. */
 .page-padded {
