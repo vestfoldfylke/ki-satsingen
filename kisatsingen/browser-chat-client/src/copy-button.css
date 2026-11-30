@@ -13,7 +13,7 @@
     opacity: 0;
     transition: opacity 120ms ease;
     cursor: pointer;
-    background-color: var(--ds-color-surface-default);
+    background: var(--ds-color-neutral-background-tinted);
 }
 
 .chat-code-copy:hover {
