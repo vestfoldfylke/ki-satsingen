@@ -1,4 +1,6 @@
 @page "/about"
+@using kisatsingen.Services.Cleanup
+@inject DatabaseCleanupConfigurations CleanupConfigurations
 
 <PageTitle>Om vfKI</PageTitle>
 
@@ -65,7 +67,7 @@
         <ul class="ds-list">
             <li>
                 Samtalene lagres i vfKIs database i Norge. Ingen andre kan åpne samtalene dine i vfKI. Du kan slette dem selv,
-                og samtaler du ikke har brukt på [30] dager, slettes automatisk.
+                og samtaler du ikke har brukt på @CleanupConfigurations.ChatCleanup.Retention?.TotalDays dager, slettes automatisk.
             </li>
             <li>
                 Det du skriver, sendes til modellen du velger: GPT-6 Luna fra OpenAI, som behandler dataene i USA, eller
@@ -76,14 +78,14 @@
                 Slår du på nettsøk, sendes søkeordene til OpenAI. Søk som inneholder et fødselsnummer eller D-nummer, stoppes.
             </li>
             <li>
-                Leverandørene lagrer ikke samtalene som en del av tjenesten, men kan beholde innhold i inntil [30] dager for å
+                Leverandørene lagrer ikke samtalene som en del av tjenesten, men kan beholde innhold i inntil @CleanupConfigurations.ChatCleanup.Retention?.TotalDays dager for å
                 oppdage misbruk. Innholdet brukes ikke til å trene modellene.
             </li>
             <li>Administratorer ser bruksstatistikk, men ikke samtalene.</li>
         </ul>
 
         <p class="ds-paragraph">
-            Spørsmål om personvern: [personvernombudet, e-post]. Har du lagt inn noe som ikke skulle vært der, melder du det
+            Spørsmål om personvern: <a class="ds-link" href="mailto:personvernombud@vestfoldfylke.no">personvernombud@vestfoldfylke.no</a>. Har du lagt inn noe som ikke skulle vært der, melder du det
             som avvik.
         </p>
     </section>
