@@ -67,7 +67,7 @@
         <ul class="ds-list">
             <li>
                 Samtalene lagres i vfKIs database i Norge. Ingen andre kan åpne samtalene dine i vfKI. Du kan slette dem selv,
-                og samtaler du ikke har brukt på @CleanupConfigurations.ChatCleanup.Retention?.TotalDays dager, slettes automatisk.
+                og samtaler du ikke har brukt på @TotalRetentionDays dager, slettes automatisk.
             </li>
             <li>
                 Det du skriver, sendes til modellen du velger: GPT-6 Luna fra OpenAI, som behandler dataene i USA, eller
@@ -78,7 +78,7 @@
                 Slår du på nettsøk, sendes søkeordene til OpenAI. Søk som inneholder et fødselsnummer eller D-nummer, stoppes.
             </li>
             <li>
-                Leverandørene lagrer ikke samtalene som en del av tjenesten, men kan beholde innhold i inntil @CleanupConfigurations.ChatCleanup.Retention?.TotalDays dager for å
+                Leverandørene lagrer ikke samtalene som en del av tjenesten, men kan beholde innhold i inntil @TotalRetentionDays dager for å
                 oppdage misbruk. Innholdet brukes ikke til å trene modellene.
             </li>
             <li>Administratorer ser bruksstatistikk, men ikke samtalene.</li>
@@ -90,3 +90,7 @@
         </p>
     </section>
 </div>
+
+@code {
+    private double TotalRetentionDays => CleanupConfigurations.ChatCleanup.Retention?.TotalDays ?? 30;
+}
