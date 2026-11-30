@@ -66,8 +66,18 @@
 
         <ul class="ds-list">
             <li>
-                Samtalene lagres i vfKIs database i Norge. Ingen andre kan åpne samtalene dine i vfKI. Du kan slette dem selv,
-                og samtaler du ikke har brukt på @TotalRetentionDays dager, slettes automatisk.
+                @if (TotalRetentionDays is not null)
+                {
+                    <text>
+                        Samtalene lagres i vfKIs database i Norge. Ingen andre kan åpne samtalene dine i vfKI. Du kan slette dem selv og samtaler du ikke har brukt på @TotalRetentionDays dager, slettes automatisk.
+                    </text>
+                }
+                else
+                {
+                    <text>
+                        Samtalene lagres i vfKIs database i Norge. Ingen andre kan åpne samtalene dine i vfKI, og du kan slette dem selv.
+                    </text>
+                }
             </li>
             <li>
                 Det du skriver, sendes til modellen du velger: GPT-6 Luna fra OpenAI, som behandler dataene i USA, eller
@@ -78,8 +88,18 @@
                 Slår du på nettsøk, sendes søkeordene til OpenAI. Søk som inneholder et fødselsnummer eller D-nummer, stoppes.
             </li>
             <li>
-                Leverandørene lagrer ikke samtalene som en del av tjenesten, men kan beholde innhold i inntil @TotalRetentionDays dager for å
-                oppdage misbruk. Innholdet brukes ikke til å trene modellene.
+                @if (TotalRetentionDays is not null)
+                {
+                    <text>
+                        Leverandørene lagrer ikke samtalene som en del av tjenesten, men kan beholde innhold i inntil @TotalRetentionDays dager for å oppdage misbruk. Innholdet brukes ikke til å trene modellene.
+                    </text>
+                }
+                else
+                {
+                    <text>
+                        Leverandørene lagrer ikke samtalene som en del av tjenesten. Innholdet brukes ikke til å trene modellene.
+                    </text>
+                }
             </li>
             <li>Administratorer ser bruksstatistikk, men ikke samtalene.</li>
         </ul>
@@ -92,5 +112,5 @@
 </div>
 
 @code {
-    private double TotalRetentionDays => CleanupConfigurations.ChatCleanup.Retention?.TotalDays ?? 30;
+    private double? TotalRetentionDays => CleanupConfigurations.ChatCleanup.Retention?.TotalDays;
 }
