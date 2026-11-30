@@ -27,19 +27,19 @@ internal sealed class ToolInvoker(ILogger<ToolInvoker> logger)
         catch (JsonException exception)
         {
             logger.LogWarning(exception, "Refused arguments for tool {ToolName}: a value could not be converted to its parameter's type.", toolName);
-            return ArgumentError($"Argumentene til {toolName} kunne ikke leses: en verdi har feil type.", toolName);
+            return RefuseArguments($"Argumentene til {toolName} kunne ikke leses: en verdi har feil type.", toolName);
         }
         // Filtered to the factory's own exception, whose message describes only
         // the arguments and names the missing one.
         catch (ArgumentException exception) when (exception.ParamName == FactoryArgumentsParameter)
         {
-            logger.LogWarning("Refused arguments for tool {ToolName}: {Reason}", toolName, exception.Message);
-            return ArgumentError($"Argumentene til {toolName} kunne ikke leses: {exception.Message}", toolName);
+            logger.LogWarning("Refused arguments for tool {ToolName}: {Problem}", toolName, exception.Message);
+            return RefuseArguments($"Argumentene til {toolName} kunne ikke leses: {exception.Message}", toolName);
         }
     }
 
-    private static string ArgumentError(string reason, string toolName) =>
+    private static string RefuseArguments(string problem, string toolName) =>
         JsonSerializer.Serialize(
-            new ToolError($"{reason} Send argumentene med navn og typer slik skjemaet for {toolName} oppgir."),
+            new ToolRefusal(ToolRefusalReason.InvalidArguments, $"{problem} Send argumentene med navn og typer slik skjemaet for {toolName} oppgir."),
             AIJsonUtilities.DefaultOptions);
 }

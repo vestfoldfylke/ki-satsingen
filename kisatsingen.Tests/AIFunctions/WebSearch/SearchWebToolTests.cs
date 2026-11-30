@@ -228,7 +228,7 @@ public sealed class SearchWebToolTests
     {
         var result = await SearchAsync(query);
 
-        Assert.Equal(($$"""{"error":"{{SearchWebTexts.WebAddressRefused}}"}""", 0), (result, _client.CallCount));
+        Assert.Equal(($$"""{"reason":"WebAddressInQuery","error":"{{SearchWebTexts.WebAddressRefused}}"}""", 0), (result, _client.CallCount));
     }
 
     [Theory]
@@ -260,7 +260,7 @@ public sealed class SearchWebToolTests
     {
         var result = await SearchAsync(query);
 
-        Assert.Equal(($$"""{"error":"{{SearchWebTexts.NationalIdentityNumberRefused}}"}""", 0), (result, _client.CallCount));
+        Assert.Equal(($$"""{"reason":"NationalIdentityNumberInQuery","error":"{{SearchWebTexts.NationalIdentityNumberRefused}}"}""", 0), (result, _client.CallCount));
     }
 
     [Theory]
@@ -293,7 +293,7 @@ public sealed class SearchWebToolTests
     {
         var result = await SearchAsync(Tool(isWebSearchAllowed: false), "skoleskyss");
 
-        Assert.Equal(($$"""{"error":"{{SearchWebTexts.SearchIsOff}}"}""", 0), (result, _client.CallCount));
+        Assert.Equal(($$"""{"reason":"SearchIsOff","error":"{{SearchWebTexts.SearchIsOff}}"}""", 0), (result, _client.CallCount));
     }
 
     [Theory]
@@ -303,7 +303,7 @@ public sealed class SearchWebToolTests
     {
         var result = await SearchAsync(query);
 
-        Assert.Equal(($$"""{"error":"{{SearchWebTexts.EmptyQuery}}"}""", 0), (result, _client.CallCount));
+        Assert.Equal(($$"""{"reason":"EmptyQuery","error":"{{SearchWebTexts.EmptyQuery}}"}""", 0), (result, _client.CallCount));
     }
 
     [Fact]
@@ -318,7 +318,7 @@ public sealed class SearchWebToolTests
         var result = await SearchAsync("skoleskyss");
 
         Assert.Equal(
-            ($$"""{"error":"{{SearchWebTexts.LimitReached(WebSearchQuota.MaxSearchWebCallsPerTurn)}}"}""", WebSearchQuota.MaxSearchWebCallsPerTurn),
+            ($$"""{"reason":"SearchLimitReached","error":"{{SearchWebTexts.LimitReached(WebSearchQuota.MaxSearchWebCallsPerTurn)}}"}""", WebSearchQuota.MaxSearchWebCallsPerTurn),
             (result, _client.CallCount));
     }
 
@@ -343,7 +343,7 @@ public sealed class SearchWebToolTests
 
         var result = await SearchAsync("skoleskyss");
 
-        Assert.Equal($$"""{"error":"{{SearchWebTexts.NotAvailable}}"}""", result);
+        Assert.Equal($$"""{"reason":"SearchUnavailable","error":"{{SearchWebTexts.NotAvailable}}"}""", result);
     }
 
     // What the SDK throws when its own timeout runs out, while the turn goes on.
@@ -354,7 +354,7 @@ public sealed class SearchWebToolTests
 
         var result = await SearchAsync("skoleskyss");
 
-        Assert.Equal($$"""{"error":"{{SearchWebTexts.NotAvailable}}"}""", result);
+        Assert.Equal($$"""{"reason":"SearchUnavailable","error":"{{SearchWebTexts.NotAvailable}}"}""", result);
     }
 
     [Fact]
@@ -374,7 +374,7 @@ public sealed class SearchWebToolTests
 
         var result = await SearchAsync("skoleskyss");
 
-        Assert.Equal($$"""{"error":"{{SearchWebTexts.NoResult}}"}""", result);
+        Assert.Equal($$"""{"reason":"NoSearchResult","error":"{{SearchWebTexts.NoResult}}"}""", result);
     }
 
     [Fact]

@@ -88,7 +88,7 @@ internal static class CreateWordDocumentTool
 
     // The arguments are bound from the model's JSON, so any of them can be null
     // whatever the lambda's parameter types say. A missing title or block list
-    // is checked as an empty one, which the validator refuses with its reason.
+    // is checked as an empty one, which the validator refuses with the problem it found.
     private static object Check(string? title, WordDocumentTemplate template, DocumentBlockSpec?[]? blocks, string? subtitle, string? date, string? coverText)
     {
         var missingBlocks = WordDocumentSpecValidator.FindMissingBlocks(blocks ?? []);
@@ -115,6 +115,6 @@ internal static class CreateWordDocumentTool
         return new WordDocumentCreatedResult(fileName, spec.Blocks.Count, Notice);
     }
 
-    private static ToolError Refuse(IReadOnlyList<string> problems) =>
-        new($"Dokumentet ble ikke laget. Rett dette og prøv igjen: {string.Join(" ", problems)}");
+    private static ToolRefusal Refuse(IReadOnlyList<string> problems) =>
+        new(ToolRefusalReason.InvalidDocumentSpec, $"Dokumentet ble ikke laget. Rett dette og prøv igjen: {string.Join(" ", problems)}");
 }
