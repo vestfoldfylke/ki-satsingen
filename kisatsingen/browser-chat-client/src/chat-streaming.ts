@@ -260,7 +260,7 @@ function renderInto(el: HTMLElement | null, source: string | null | undefined, {
     const html = md.render(source ?? '');
     el.innerHTML = DOMPurify.sanitize(html);
     if (highlight) {
-        el.querySelectorAll('pre code').forEach(node => hljs.highlightElement(node as HTMLElement));
+        el.querySelectorAll('pre code[class*="language-"]').forEach(node => hljs.highlightElement(node as HTMLElement));
         injectCodeBlockCopy(el);
     }
     // No scroll call: chat-scroll.ts reacts to size after layout instead of

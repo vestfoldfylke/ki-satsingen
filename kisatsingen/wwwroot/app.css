@@ -189,10 +189,14 @@ pre > code {
     overflow-x: auto;
 }
 
-/* Codeblocks that doesn't include a language gets the class .language-text.
-   In such cases we don't want any scroll */
+/* Codeblocks that doesn't get a "code"-language class from markdownit doesn't need a scroll. */
 pre > .language-text,
-pre > .language-markdown {
+pre > .language-txt,
+pre > .language-plaintext,
+pre > .language-plain,
+pre > .language-md,
+pre > .language-markdown,
+pre > .language-undefined {
     white-space: pre-wrap;
 }
 
