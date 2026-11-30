@@ -66,10 +66,10 @@
 
         <ul class="ds-list">
             <li>
-                @if (TotalRetentionDays is not null)
+                @if (RetentionDays is not null)
                 {
                     <text>
-                        Samtalene lagres i vfKIs database i Norge. Ingen andre kan åpne samtalene dine i vfKI. Du kan slette dem selv og samtaler du ikke har brukt på @TotalRetentionDays dager, slettes automatisk.
+                        Samtalene lagres i vfKIs database i Norge. Ingen andre kan åpne samtalene dine i vfKI. Du kan slette dem selv og samtaler du ikke har brukt på @RetentionDays dager, slettes automatisk.
                     </text>
                 }
                 else
@@ -88,18 +88,7 @@
                 Slår du på nettsøk, sendes søkeordene til OpenAI. Søk som inneholder et fødselsnummer eller D-nummer, stoppes.
             </li>
             <li>
-                @if (TotalRetentionDays is not null)
-                {
-                    <text>
-                        Leverandørene lagrer ikke samtalene som en del av tjenesten, men kan beholde innhold i inntil @TotalRetentionDays dager for å oppdage misbruk. Innholdet brukes ikke til å trene modellene.
-                    </text>
-                }
-                else
-                {
-                    <text>
-                        Leverandørene lagrer ikke samtalene som en del av tjenesten. Innholdet brukes ikke til å trene modellene.
-                    </text>
-                }
+                Leverandørene lagrer ikke samtalene som en del av tjenesten, men kan beholde innhold i inntil 30 dager for å oppdage misbruk. Innholdet brukes ikke til å trene modellene.
             </li>
             <li>Administratorer ser bruksstatistikk, men ikke samtalene.</li>
         </ul>
@@ -112,5 +101,7 @@
 </div>
 
 @code {
-    private double? TotalRetentionDays => CleanupConfigurations.ChatCleanup.Retention?.TotalDays;
+    private int? RetentionDays => CleanupConfigurations.ChatCleanup is { Enabled: true, Retention: { } retention }
+    ? (int)retention.TotalDays
+    : null;
 }
