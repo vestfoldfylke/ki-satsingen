@@ -24,7 +24,7 @@
 
 @media (max-width: 640px) {
     .chat-header {
-        grid-template-columns: 1fr minmax(0, auto) 1fr;
+        grid-template-columns: minmax(var(--topbar-height), 1fr) minmax(0, auto) minmax(var(--topbar-height), 1fr);
         display: grid;
         min-height: var(--topbar-height);
         align-items: center;

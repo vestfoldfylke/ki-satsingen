@@ -1,13 +1,7 @@
 .chats-page {
     --chats-content-inset: var(--ds-size-14);
-    box-sizing: border-box;
-    padding: var(--ds-size-2) var(--ds-size-4);
-    width: 100%;
-    margin: var(--ds-size-8) auto;
-    display: flex;
-    flex-direction: column;
-    gap: var(--ds-size-2);
-    max-height: calc(100dvh - 2 * var(--ds-size-8));
+    max-width: 100rem;
+    min-height: 0;
 }
 
 .chats-header {
