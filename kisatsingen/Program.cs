@@ -363,11 +363,21 @@ app.UseAntiforgery();
 app.MapMetrics().RequireAuthorization(AuthorizationPolicies.CanReadMetrics);
 app.MapStaticAssets();
 
-// Root has no page of its own — every visit funnels straight into the new-chat
-// flow. Left unauthenticated on purpose: a signed-out visitor gets redirected
+// Root has no page of its own. First visit in this browser goes to /about,
+// every later visit funnels straight into the new-chat flow.
+// Left unauthenticated on purpose: a signed-out visitor gets redirected
 // once, then the OIDC challenge fires on /new. Authorizing here would just add
 // a redirect before the redirect.
-app.MapGet("/", () => Results.Redirect("/new"));
+app.MapGet("/", (HttpContext context) =>
+{
+    if (context.Request.Cookies.ContainsKey("has_visisted_before"))
+    {
+        return Results.Redirect("/new");
+    }
+
+    context.Response.Cookies.Append("has_visisted_before", "1", new() { Expires = DateTimeOffset.UtcNow.AddYears(1) });
+    return Results.Redirect("/about");
+});
 
 var razorComponents = app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode(options => options.ContentSecurityFrameAncestorsPolicy = ContentSecurityPolicy.FrameAncestors);
