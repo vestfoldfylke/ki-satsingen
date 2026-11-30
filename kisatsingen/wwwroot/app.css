@@ -135,6 +135,14 @@ html {
     }
 }
 
+/* An icon's text is its ligature name, such as "content_copy", which would
+   otherwise end up in text the user selects and copies. Prefixed for Safari
+   before 26.4. */
+.material-symbols-outlined {
+    -webkit-user-select: none;
+    user-select: none;
+}
+
 /* Designsystemet's fields add no space between each other. Global because
    EditForm renders the <form> as a child component, which scoped CSS cannot
    reach. */

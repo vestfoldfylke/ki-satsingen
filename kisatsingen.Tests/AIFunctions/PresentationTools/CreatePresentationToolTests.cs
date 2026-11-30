@@ -129,7 +129,7 @@ public sealed class CreatePresentationToolTests
     {
         var result = await InvokeAsync("""{ "title": "T", "theme": "SivStrand", "slides": [ { "kind": "Chapter", "title": "Kapittel", "bullets": ["x"] } ] }""");
 
-        Assert.True(ToolError.IsRefusal(result));
+        Assert.True(ToolRefusal.IsRefusal(result));
         Assert.Contains("bullets", result.GetProperty("error").GetString());
     }
 
@@ -141,7 +141,7 @@ public sealed class CreatePresentationToolTests
     {
         var result = await InvokeAsync(argumentsJson);
 
-        Assert.True(ToolError.IsRefusal(result));
+        Assert.True(ToolRefusal.IsRefusal(result));
         Assert.Contains(expectedProblem, result.GetProperty("error").GetString());
     }
 
@@ -161,7 +161,7 @@ public sealed class CreatePresentationToolTests
 
         var result = await InvokeAsync($$"""{ "title": "T", "theme": "SivStrand", "slides": [ { "kind": "ChapterWithPicture", "title": "K", "pictureId": "{{pictureId}}" } ] }""");
 
-        Assert.False(ToolError.IsRefusal(result));
+        Assert.False(ToolRefusal.IsRefusal(result));
     }
 
     [Fact]
@@ -169,7 +169,7 @@ public sealed class CreatePresentationToolTests
     {
         var result = await InvokeAsync("""{ "title": "T", "theme": "SivStrand", "slides": [ { "kind": "ChapterWithPicture", "title": "K", "pictureId": "solnedgang" } ] }""");
 
-        Assert.True(ToolError.IsRefusal(result));
+        Assert.True(ToolRefusal.IsRefusal(result));
         Assert.Contains("solnedgang", result.GetProperty("error").GetString());
     }
 
@@ -178,6 +178,6 @@ public sealed class CreatePresentationToolTests
     {
         var result = await InvokeAsync("""{ "title": "T", "theme": "SivStrand", "slides": [ { "kind": "Picture", "title": "Bilde" } ] }""");
 
-        Assert.True(ToolError.IsRefusal(result));
+        Assert.True(ToolRefusal.IsRefusal(result));
     }
 }

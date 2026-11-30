@@ -216,7 +216,7 @@ public sealed class KnowledgeFileToolContractTests
         var result = await InvokeAsync("read_file", Arguments(("fileId", Guid.NewGuid().ToString()), ("startLine", 1), ("endLine", 3)));
 
         Assert.Equal(
-            $$"""{"error":"{{KnowledgeFileToolTexts.FileNotFound}}"}""",
+            $$"""{"reason":"FileNotFound","error":"{{KnowledgeFileToolTexts.FileNotFound}}"}""",
             result);
     }
 

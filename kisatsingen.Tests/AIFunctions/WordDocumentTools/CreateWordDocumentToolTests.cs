@@ -76,7 +76,7 @@ public sealed class CreateWordDocumentToolTests
     {
         var result = await InvokeAsync($$"""{ "title": "Notat", "template": "Simple", "{{field}}": "Tekst", "blocks": [ { "kind": "Paragraph", "text": "Tekst" } ] }""");
 
-        Assert.Equal((true, true), (ToolError.IsRefusal(result), result.GetProperty("error").GetString()!.Contains($"Feltet {field}", StringComparison.Ordinal)));
+        Assert.Equal((true, true), (ToolRefusal.IsRefusal(result), result.GetProperty("error").GetString()!.Contains($"Feltet {field}", StringComparison.Ordinal)));
     }
 
     [Fact]
@@ -151,7 +151,7 @@ public sealed class CreateWordDocumentToolTests
     {
         var result = await InvokeAsync("""{ "title": "T", "template": "Simple", "blocks": [ { "kind": "Heading2", "text": "Kapittel", "items": ["x"] } ] }""");
 
-        Assert.True(ToolError.IsRefusal(result));
+        Assert.True(ToolRefusal.IsRefusal(result));
         Assert.Contains("items", result.GetProperty("error").GetString());
     }
 
@@ -163,7 +163,7 @@ public sealed class CreateWordDocumentToolTests
     {
         var result = await InvokeAsync(argumentsJson);
 
-        Assert.True(ToolError.IsRefusal(result));
+        Assert.True(ToolRefusal.IsRefusal(result));
         Assert.Contains(expectedProblem, result.GetProperty("error").GetString());
     }
 
@@ -172,7 +172,7 @@ public sealed class CreateWordDocumentToolTests
     {
         var result = await InvokeAsync("""{ "title": "T", "template": "Simple", "blocks": [ { "kind": "Picture", "text": "Bilde" } ] }""");
 
-        Assert.True(ToolError.IsRefusal(result));
+        Assert.True(ToolRefusal.IsRefusal(result));
     }
 
     [Fact]
@@ -180,7 +180,7 @@ public sealed class CreateWordDocumentToolTests
     {
         var result = await InvokeAsync("""{ "title": "T", "template": "Simple", "blocks": [ { "kind": "Heading1", "text": "Plan" }, { "text": "Første avsnitt." } ] }""");
 
-        Assert.Equal((true, true), (ToolError.IsRefusal(result), result.GetProperty("error").GetString()!.Contains("Blokk 2 mangler typen", StringComparison.Ordinal)));
+        Assert.Equal((true, true), (ToolRefusal.IsRefusal(result), result.GetProperty("error").GetString()!.Contains("Blokk 2 mangler typen", StringComparison.Ordinal)));
     }
 
     private static WordDocumentSpec? WordDocumentSpecFrom(string argumentsJson) =>
