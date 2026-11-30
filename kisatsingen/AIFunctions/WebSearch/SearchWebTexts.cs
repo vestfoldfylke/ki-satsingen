@@ -20,7 +20,7 @@ internal static class SearchWebTexts
         "Søket kan ikke inneholde nettadresser. Søk med stikkord; bruk site: for å søke på ett nettsted, for eksempel site:lovdata.no.";
 
     public const string NationalIdentityNumberRefused =
-        "Søket kan ikke inneholde fødselsnummer. Ikke søk etter privatpersoner; si fra til brukeren at nettsøk ikke kan brukes til personopplysninger.";
+        "Søket kan ikke inneholde fødselsnummer eller D-nummer. Søk etter temaet, ikke etter personen.";
 
     public const string NotAvailable =
         "Nettsøket er ikke tilgjengelig akkurat nå. Si fra til brukeren, og svar at du ikke har søkt.";
