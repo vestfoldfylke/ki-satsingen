@@ -29,6 +29,20 @@ public sealed partial class ChatComposer : ComponentBase, IDisposable
     // attached now goes with the next message.
     private bool IsPickerDisabled => Attachments.IsUploading;
 
+    // In parts, so the visible rule can link the term and still say the same
+    // as FooterRuleText.
+    private const string FooterRuleStart = "Husk å ikke legge inn";
+    private const string FooterRuleTerm = "sensitive personopplysninger eller taushetsbelagt informasjon";
+    private const string FooterRule = $"{FooterRuleStart} {FooterRuleTerm}.";
+
+    // With web search on, the footer rule also asks for care with ordinary
+    // personal data, since search queries are written from the conversation.
+    private const string FooterWebSearchRule = "Nettsøk er på, vær varsom med personopplysninger.";
+
+    private string? ShownFooterWebSearchRule => Session.IsWebSearchAllowed ? FooterWebSearchRule : null;
+
+    private string FooterRuleText => ShownFooterWebSearchRule is { } webSearchRule ? $"{FooterRule} {webSearchRule}" : FooterRule;
+
     private sealed record ComposerNotice(string Color, string Text);
 
     private ComposerNotice? Notice

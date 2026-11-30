@@ -27,13 +27,15 @@
             <ComposerDropZone />
 
             @* Described by the footer's rule, which applies to everything typed
-               here: screen readers read it on focus, even while the footer shows
-               its other message. *@
+               here. As text rather than aria-describedby: the footer hides the
+               rule while the composer is empty, and a description taken from a
+               hidden element includes its hidden children, so the icons' names
+               and the link's new-tab text would be read too. *@
             <textarea @ref="_textarea"
                       id="chat-textarea"
                       class="ds-input chat-textarea"
                       aria-label="Melding"
-                      aria-describedby="chat-footer-rule-text"
+                      aria-description="@FooterRuleText"
                       placeholder="Spør om hva som helst..."></textarea>
 
             <div class="chat-composer-actions">
@@ -109,15 +111,15 @@
         </div>
     </div>
 
-    @* Static, so Blazor never touches the data-composer-has-text chat-composer.ts writes. *@
+    @* Static attributes, so Blazor never touches the data-composer-has-text
+       chat-composer.ts writes. *@
     <p id="chat-footer" class="ds-paragraph chat-footer" data-size="xs" data-color="neutral">
-        <span class="chat-footer-message chat-footer-answer-reminder">KI kan gjøre feil. Vurder alltid svarene kritisk.</span>
-        @* The id on the text alone: the rule is hidden while the composer is
-           empty, and a description taken from a hidden element includes its
-           hidden children, so the icon's text ("privacy_tip") would be read too. *@
+        <span class="chat-footer-message chat-footer-answer-reminder">
+            vfKI kan gjøre feil. Vurder alltid svarene kritisk. <AboutLink Text="Hva kan jeg legge inn?" Section="AboutPageSection.WhatYouCannotUse" />
+        </span>
         <span class="chat-footer-message chat-footer-rule">
             <span class="material-symbols-outlined" aria-hidden="true">privacy_tip</span>
-            <span id="chat-footer-rule-text">Husk å ikke legge inn personopplysninger eller taushetsbelagt informasjon.</span>
+            @FooterRuleStart <AboutLink Text="@FooterRuleTerm" Section="AboutPageSection.WhatYouCannotUse" />. @ShownFooterWebSearchRule
         </span>
     </p>
 </div>

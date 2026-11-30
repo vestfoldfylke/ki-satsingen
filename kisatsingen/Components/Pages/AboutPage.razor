@@ -37,7 +37,7 @@
 
     <hr aria-hidden="true" class="ds-divider"/>
 
-    <section class="about-page-section">
+    <section id="@WhatYouCannotUseSectionId" class="about-page-section">
         <h2 class="ds-heading" data-size="md">Dette kan du ikke bruke vfKI til</h2>
         <ul class="ds-list">
             <li>Fortrolig og strengt fortrolig informasjon.</li>
@@ -61,7 +61,7 @@
 
     <hr aria-hidden="true" class="ds-divider"/>
 
-    <section class="about-page-section">
+    <section id="@WhatHappensToWhatYouWriteSectionId" class="about-page-section">
         <h2 class="ds-heading" data-size="md">Dette skjer med det du skriver</h2>
 
         <ul class="ds-list">
@@ -101,6 +101,10 @@
 </div>
 
 @code {
+    // Section ids as constants, so links to a section and the section use the same id.
+    public const string WhatYouCannotUseSectionId = "dette-kan-du-ikke-bruke-vfki-til";
+    public const string WhatHappensToWhatYouWriteSectionId = "dette-skjer-med-det-du-skriver";
+
     private int? RetentionDays => CleanupConfigurations.ChatCleanup is { Enabled: true, Retention: { } retention }
     ? (int)retention.TotalDays
     : null;

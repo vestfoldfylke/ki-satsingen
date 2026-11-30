@@ -1,0 +1,23 @@
+@using kisatsingen.Components.Pages
+
+@* A new tab, so a draft or unsaved choices on this page are never lost. *@
+<a class="ds-link" href="@Href" target="_blank" rel="noopener">@Text<span class="material-symbols-outlined about-link-icon" aria-hidden="true">open_in_new</span><span class="visually-hidden"> (åpnes i ny fane)</span></a>
+
+@code {
+    private const string AboutPath = "about";
+
+    [Parameter, EditorRequired]
+    public required string Text { get; set; }
+
+    [Parameter, EditorRequired]
+    public required AboutPageSection Section { get; set; }
+
+    private string Href => $"{AboutPath}#{SectionId}";
+
+    private string SectionId => Section switch
+    {
+        AboutPageSection.WhatYouCannotUse => AboutPage.WhatYouCannotUseSectionId,
+        AboutPageSection.WhatHappensToWhatYouWrite => AboutPage.WhatHappensToWhatYouWriteSectionId,
+        _ => throw new ArgumentOutOfRangeException(nameof(Section), Section, $"AboutPageSection {Section} has no section id on AboutPage. Add one there and map it here.")
+    };
+}

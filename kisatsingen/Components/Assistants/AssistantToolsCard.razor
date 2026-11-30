@@ -59,7 +59,12 @@
                         <ds-field class="ds-field">
                             <InputCheckbox class="ds-input" @bind-Value="Form.IsWebSearchEnabled" />
                             <label class="ds-label" data-weight="regular">Nettsøk</label>
-                            <div data-field="description">Lar assistenten søke på nettet når svaret trenger det.</div>
+                            <div data-field="description">Lar assistenten søke på nettet når svaret trenger det. Søkeordene lages fra samtalen, brukerne bør være varsomme med personopplysninger.</div>
+                            @* Outside the description, so the link is not read as part
+                               of the checkbox's description. *@
+                            <div class="ds-paragraph" data-size="sm">
+                                <AboutLink Text="Hva skjer med søkene?" Section="AboutPageSection.WhatHappensToWhatYouWrite" />
+                            </div>
                         </ds-field>
                     }
 
