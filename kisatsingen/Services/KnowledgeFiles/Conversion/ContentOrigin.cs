@@ -40,7 +40,7 @@ public static class ContentOriginNotes
     public static string? For(ContentOrigin? origin) => origin switch
     {
         ContentOrigin.TextFile => null,
-        ContentOrigin.Docx or ContentOrigin.Pdf or ContentOrigin.Xlsx => "Teksten er hentet ut og konvertert til Markdown.",
+        ContentOrigin.Docx or ContentOrigin.Pdf or ContentOrigin.Xlsx => "For at KI skal kunne lese innholdet er teksten hentet ut og konvertert til Markdown.",
         ContentOrigin.ImageDescription => "Teksten og beskrivelsen er laget av en KI-modell ut fra bildet, og kan inneholde feil.",
         // A stored name this build does not know.
         null => "Det er ukjent hvordan teksten ble hentet ut, så den kan være unøyaktig.",
