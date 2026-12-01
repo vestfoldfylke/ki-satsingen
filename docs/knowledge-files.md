@@ -50,7 +50,7 @@ States of an attachment: Uploading → Ready → *(send)* Processing →
   tab stops it when Blazor drops the circuit. Files settled before a stop are
   saved.
 - **Markdown is the only stored form.** Originals are never kept. Each file
-  records its `ContentOrigin` (`TextFile`, `Pdf`, `Docx`, `ImageDescription`), and the tools
+  records its `ContentOrigin` (`TextFile`, `Pdf`, `Docx`, `Xlsx`, `ImageDescription`), and the tools
   turn it into a note on how far to trust the text.
 - **One row per file, written only when the file is ready.** Line count and
   token estimate are computed on save. The outline is computed on every read
@@ -68,5 +68,23 @@ States of an attachment: Uploading → Ready → *(send)* Processing →
 
 - `.md` and `.txt`, used as they are.
 - `.pdf` and `.docx`, as their extracted text.
+- `.xlsx`, each visible sheet as a `##` heading with the sheet's name,
+  followed by its blocks: a sheet is split into separate tables wherever a
+  whole row or column between them is empty, and a range formatted as an
+  Excel table is its own table under a `###` heading with its name. A block's
+  header is its first row; a lone cell, such as a title, is a paragraph.
+  Hidden sheets are left out. Values are written as stored (a formula's cached
+  result, numbers in invariant form), except cells with a date or time format,
+  which are written as ISO dates and times, and checkboxes, written as ☑ and ☐.
+  Bold, italic, strikethrough, superscript and subscript are kept, from the
+  cell's font and from rich text within a cell, as are links to addresses
+  outside the workbook. A cell merged across columns spans them in the table;
+  one merged down rows stays in its first row. Underline, colour, fill and
+  alignment have no Markdown and are left out, as for `.docx`. A cell with a
+  dropdown (a list data validation) gets a footnote reference, and the
+  dropdown's options are written once after its sheet, as
+  `[^valg1]: Valg i nedtrekkslisten: …`. The options are read from the typed
+  list, a range or a defined name, also on a hidden sheet, and cut after 100;
+  a list Excel computes, such as `INDIRECT(...)`, adds nothing.
 - `.png` and `.jpg`, read by a vision model (`ImageConversionModel`): a
   description followed by the text in the image.

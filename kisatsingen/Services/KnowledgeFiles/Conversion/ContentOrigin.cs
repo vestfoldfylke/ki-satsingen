@@ -26,6 +26,9 @@ public enum ContentOrigin
     // The upload was a Word document (*.docx) whose content has been converted to Markdown.
     Docx,
 
+    // The upload was an Excel workbook (*.xlsx) whose sheets have been converted to Markdown tables.
+    Xlsx,
+
     // The upload was an image, described and transcribed by a vision model.
     ImageDescription
 }
@@ -37,7 +40,7 @@ public static class ContentOriginNotes
     public static string? For(ContentOrigin? origin) => origin switch
     {
         ContentOrigin.TextFile => null,
-        ContentOrigin.Docx or ContentOrigin.Pdf => "Teksten er hentet ut og konvertert til Markdown.",
+        ContentOrigin.Docx or ContentOrigin.Pdf or ContentOrigin.Xlsx => "Teksten er hentet ut og konvertert til Markdown.",
         ContentOrigin.ImageDescription => "Teksten og beskrivelsen er laget av en KI-modell ut fra bildet, og kan inneholde feil.",
         // A stored name this build does not know.
         null => "Det er ukjent hvordan teksten ble hentet ut, så den kan være unøyaktig.",

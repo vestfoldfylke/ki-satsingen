@@ -1,10 +1,10 @@
-namespace kisatsingen.Services.KnowledgeFiles.Conversion.Office.Docx;
+namespace kisatsingen.Services.KnowledgeFiles.Conversion.Office;
 
 // Writes code as Markdown: a code span for inline code, a fenced block for
 // code paragraphs. The code is written as it is, with no escapes; the fence
 // is one backtick longer than the longest run of backticks in the code, so
 // the code can't end it early.
-internal static class DocxMarkdownCode
+internal static class MarkdownCode
 {
     private const char Backtick = '`';
     private const int MinBlockFenceLength = 3;

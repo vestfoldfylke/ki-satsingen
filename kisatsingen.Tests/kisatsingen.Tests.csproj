@@ -47,4 +47,12 @@
         <None Include="Services\KnowledgeFiles\Conversion\Office\Docx\Documents\*" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 
+    <!-- Real Excel workbooks and their reviewed Markdown, compared by XlsxRealWorkbookTests. -->
+    <ItemGroup>
+        <None Include="Services\KnowledgeFiles\Conversion\Office\Xlsx\Documents\*" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+    <ItemGroup>
+      <Folder Include="Services\KnowledgeFiles\Conversion\Office\Xlsx\Documents\" />
+    </ItemGroup>
+
 </Project>

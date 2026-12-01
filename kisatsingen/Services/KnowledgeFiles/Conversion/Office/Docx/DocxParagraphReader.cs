@@ -9,7 +9,7 @@ namespace kisatsingen.Services.KnowledgeFiles.Conversion.Office.Docx;
 
 // A paragraph's own text as pieces, and the blocks nested in it, such as a
 // text box's paragraphs, which are written after it rather than inside it.
-internal sealed record DocxParagraphContent(IReadOnlyList<DocxPiece> Pieces, IReadOnlyList<OpenXmlElement> NestedBlocks);
+internal sealed record DocxParagraphContent(IReadOnlyList<InlinePiece> Pieces, IReadOnlyList<OpenXmlElement> NestedBlocks);
 
 // Reads a paragraph's runs into pieces. One reader per part, since each part
 // has its own hyperlinks.
@@ -21,7 +21,7 @@ internal sealed class DocxParagraphReader(DocxStyles styles, DocxHyperlinks hype
     private const string LineBreak = "\n";
     private const string PageBreakType = "page";
 
-    // Kept, since code keeps it. DocxInlineMarkdown writes it as a space, as
+    // Kept, since code keeps it. InlineMarkdown writes it as a space, as
     // at a line's start it would make a code block.
     private const string Tab = "\t";
     private const string NonBreakingHyphen = "-";
@@ -66,22 +66,22 @@ internal sealed class DocxParagraphReader(DocxStyles styles, DocxHyperlinks hype
                     break;
                 case Text text:
                     tally.Add(text.Text);
-                    scope.Pieces.Add(new DocxPiece(text.Text, formatting));
+                    scope.Pieces.Add(new InlinePiece(text.Text, formatting));
                     break;
                 case TabChar or PositionalTab:
-                    scope.Pieces.Add(new DocxPiece(Tab, formatting));
+                    scope.Pieces.Add(new InlinePiece(Tab, formatting));
                     break;
                 case SymbolChar symbol:
                     AddSymbol(symbol, formatting, scope);
                     break;
                 case Break lineBreak when lineBreak.Type?.InnerText == PageBreakType:
-                    scope.Pieces.Add(DocxPiece.ParagraphBreak);
+                    scope.Pieces.Add(InlinePiece.ParagraphBreak);
                     break;
                 case Break or CarriageReturn:
-                    scope.Pieces.Add(new DocxPiece(LineBreak, formatting));
+                    scope.Pieces.Add(new InlinePiece(LineBreak, formatting));
                     break;
                 case NoBreakHyphen:
-                    scope.Pieces.Add(new DocxPiece(NonBreakingHyphen, formatting));
+                    scope.Pieces.Add(new InlinePiece(NonBreakingHyphen, formatting));
                     break;
                 case FootnoteReference reference:
                     AddNoteReference(DocxNoteKind.Footnote, reference.Id, formatting, scope);
@@ -142,7 +142,7 @@ internal sealed class DocxParagraphReader(DocxStyles styles, DocxHyperlinks hype
     {
         if (OpenXmlValues.ValueOf(id) is { } noteId && noteReferences.Reference(kind, noteId) is { } label)
         {
-            scope.Pieces.Add(DocxPiece.Markdown(label, formatting));
+            scope.Pieces.Add(InlinePiece.Markdown(label, formatting));
         }
     }
 
@@ -151,7 +151,7 @@ internal sealed class DocxParagraphReader(DocxStyles styles, DocxHyperlinks hype
         if (int.TryParse(symbol.Char?.Value, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var codePoint) &&
             codePoint < FirstSymbolFontCharacter && Rune.IsValid(codePoint))
         {
-            scope.Pieces.Add(new DocxPiece(char.ConvertFromUtf32(codePoint), formatting));
+            scope.Pieces.Add(new InlinePiece(char.ConvertFromUtf32(codePoint), formatting));
         }
     }
 
@@ -159,7 +159,7 @@ internal sealed class DocxParagraphReader(DocxStyles styles, DocxHyperlinks hype
     {
         if (latex.Length > 0)
         {
-            scope.Pieces.Add(DocxPiece.Markdown($"{delimiter}{latex}{delimiter}", formatting));
+            scope.Pieces.Add(InlinePiece.Markdown($"{delimiter}{latex}{delimiter}", formatting));
         }
     }
 
@@ -170,7 +170,7 @@ internal sealed class DocxParagraphReader(DocxStyles styles, DocxHyperlinks hype
         var description = new[] { drawing.Description?.Value, drawing.Title?.Value }.FirstOrDefault(text => !string.IsNullOrWhiteSpace(text));
         if (description is not null)
         {
-            scope.Pieces.Add(DocxPiece.Markdown(DocxMarkdownLinks.Image(description), default));
+            scope.Pieces.Add(InlinePiece.Markdown(MarkdownLinks.Image(description), default));
         }
     }
 
@@ -190,12 +190,12 @@ internal sealed class DocxParagraphReader(DocxStyles styles, DocxHyperlinks hype
         var linkScope = scope with { Pieces = [] };
         Collect(hyperlink, formatting, linkScope);
 
-        var text = DocxInlineMarkdown.Write(linkScope.Pieces).ReplaceLineEndings(" ").Trim();
+        var text = InlineMarkdown.Write(linkScope.Pieces).ReplaceLineEndings(" ").Trim();
         if (text.Length > 0)
         {
-            scope.Pieces.Add(DocxPiece.Markdown(DocxMarkdownLinks.Link(text, url), default));
+            scope.Pieces.Add(InlinePiece.Markdown(MarkdownLinks.Link(text, url), default));
         }
     }
 
-    private sealed record Scope(string? ParagraphStyleId, bool AllowsEmphasis, List<DocxPiece> Pieces, List<OpenXmlElement> NestedBlocks);
+    private sealed record Scope(string? ParagraphStyleId, bool AllowsEmphasis, List<InlinePiece> Pieces, List<OpenXmlElement> NestedBlocks);
 }
