@@ -101,22 +101,11 @@ public sealed class XlsxLinksAndMergedCellsTests
         Assert.Equal("## Ark1\n\n| Tittel |  |  | d |\n| --- | --- | --- | --- |\n| a | b | c | d |", markdown);
     }
 
+    // Markdown can't merge rows; the text stays in the range's first row.
     [Fact]
     public void A_value_hidden_in_a_lower_row_of_a_merged_range_is_left_out()
     {
         var rows = TextRow(1, "Gruppe", "Navn") + TextRow(2, "Felles", "a") + TextRow(3, "skjult", "b");
-        var xlsx = WithSheets(new TestSheet("Ark1", rows, MergedRanges: ["A2:A3"]));
-
-        var markdown = ToMarkdown(xlsx);
-
-        Assert.EndsWith("| Felles | a |\n|  | b |", markdown);
-    }
-
-    // Markdown can't merge rows; the text stays in the range's first row.
-    [Fact]
-    public void A_cell_merged_down_rows_stays_in_its_first_row()
-    {
-        var rows = TextRow(1, "Gruppe", "Navn") + TextRow(2, "Felles", "a") + Row(3, TextCell("B3", "b"));
         var xlsx = WithSheets(new TestSheet("Ark1", rows, MergedRanges: ["A2:A3"]));
 
         var markdown = ToMarkdown(xlsx);

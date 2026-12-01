@@ -63,7 +63,7 @@ public sealed class XlsxDropdownsTests
     }
 
     [Fact]
-    public void A_dropdown_on_a_whole_column_is_one_footnote_referenced_from_each_cell()
+    public void A_dropdown_on_a_range_of_cells_is_one_footnote_referenced_from_each_cell()
     {
         var rows = TextRow(1, "Oppgave", "Status") + TextRow(2, "Kjøpe", "Ferdig") + TextRow(3, "Selge", "Pågår");
         var xlsx = WithSheets(new TestSheet("Ark1", rows, DataValidationsXml: ListValidation("B2:B100", "\"Pågår,Ferdig\"")));
