@@ -1,7 +1,11 @@
 @using kisatsingen.Components.Pages
 
 @* A new tab, so a draft or unsaved choices on this page are never lost. *@
-<a class="ds-link" href="@Href" target="_blank" rel="noopener">@Text<span class="material-symbols-outlined about-link-icon" aria-hidden="true">open_in_new</span><span class="visually-hidden"> (åpnes i ny fane)</span></a>
+<a class="ds-link" href="@Href" target="_blank" rel="noopener">
+    @Text
+    <span class="material-symbols-outlined about-link-icon" aria-hidden="true">open_in_new</span>
+    <span class="visually-hidden">(åpnes i ny fane)</span>
+</a>
 
 @code {
     private const string AboutPath = "about";
