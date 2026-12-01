@@ -2,9 +2,10 @@ using Microsoft.Extensions.AI;
 
 namespace kisatsingen.AIFunctions.WebSearch;
 
-// A turn's web search: the search_web tool for that turn, and the quota that
-// limits it and records what it spends.
-internal sealed record TurnWebSearch(AITool Tool, WebSearchQuota Quota);
+// A turn's web search: the search_web tool for that turn, the quota that limits
+// it and records what it spends, and the model it searches with, which prices
+// that spend.
+internal sealed record TurnWebSearch(AITool Tool, WebSearchQuota Quota, WebSearchModel Model);
 
 // Gives each turn its own search tool, so each turn's spend is kept apart.
 public sealed class SearchWebToolFactory
@@ -31,7 +32,7 @@ public sealed class SearchWebToolFactory
             return null;
         }
 
-        var quota = new WebSearchQuota(provider: _model.Provider, modelId: _model.ModelId);
-        return new TurnWebSearch(SearchWebTool.Create(_model, quota, isWebSearchAllowed: access is WebSearchAccess.Allowed, logger: _logger), quota);
+        var quota = new WebSearchQuota();
+        return new TurnWebSearch(SearchWebTool.Create(_model, quota, isWebSearchAllowed: access is WebSearchAccess.Allowed, logger: _logger), quota, _model);
     }
 }

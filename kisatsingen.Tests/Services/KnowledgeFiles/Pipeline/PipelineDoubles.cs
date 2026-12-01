@@ -3,6 +3,7 @@ using kisatsingen.Services.Attachments;
 using kisatsingen.Services.Chat;
 using kisatsingen.Services.KnowledgeFiles.Conversion;
 using kisatsingen.Tests.Services.Attachments;
+using kisatsingen.Tests.Services.Usage;
 
 namespace kisatsingen.Tests.Services.KnowledgeFiles.Pipeline;
 
@@ -73,7 +74,7 @@ internal sealed class SlotHoldingConverter : IDocumentConverter
 internal sealed class TokenSpendingConverter : IDocumentConverter
 {
     public static readonly AttachmentType Type = new("test/spend", Signature: null);
-    public static readonly ConversionTokenUsage Spent = new("Mistral AI", "mistral-large-latest", new MessageUsage(1_000, 300));
+    public static readonly ConversionTokenUsage Spent = new("Mistral AI", "mistral-large-latest", new MessageUsage(1_000, 300), TestQuotaRates.OnePerToken);
 
     public IReadOnlyList<string> ContentTypes { get; } = [Type.ContentType];
 

@@ -6,7 +6,7 @@ namespace kisatsingen.AIFunctions.WebSearch;
 // How many search_web calls one turn may make, and what those calls spent,
 // written as one usage row when the turn ends. Locked, so it stays right if
 // tools are called concurrently.
-internal sealed class WebSearchQuota(string provider, string modelId)
+internal sealed class WebSearchQuota
 {
     public const int MaxSearchWebCallsPerTurn = 3;
 
@@ -14,10 +14,6 @@ internal sealed class WebSearchQuota(string provider, string modelId)
     private readonly UsageDetails _usage = new();
     private int _startedSearchWebCalls;
     private int _billedSearches;
-
-    public string Provider { get; } = provider;
-
-    public string ModelId { get; } = modelId;
 
     public int BilledSearches
     {

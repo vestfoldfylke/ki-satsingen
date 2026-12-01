@@ -36,6 +36,11 @@ public sealed class UsageRecord
 
     public int? WebSearchCount { get; init; }
 
+    // Counted with the quota rates of the row's time, so a later change of rates
+    // never rewrites what was spent. Null on rows from before quota units, and
+    // on rows with nothing to count.
+    public long? QuotaUnits { get; init; }
+
     // Only a ChatTurn row has one.
     public TurnStatus? Status { get; init; }
 }

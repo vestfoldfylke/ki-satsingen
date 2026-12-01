@@ -1,6 +1,7 @@
 using System.ClientModel;
 using System.ClientModel.Primitives;
 using kisatsingen.Services;
+using kisatsingen.Services.Usage;
 using Microsoft.Extensions.AI;
 using OpenAI;
 using OpenAI.Responses;
@@ -10,8 +11,15 @@ namespace kisatsingen.AIFunctions.WebSearch;
 // The model the search_web tool searches with: fixed, and the same for every
 // chat model, so search behaves the same whichever model the user picked. Kept
 // apart from the chat models, so swapping it or its provider touches only
-// this file.
-internal sealed record WebSearchModel(string Provider, string ModelId, IChatClient Client, ChatOptions Options)
+// this file, and ModelQuotaRates if the new model or search tool has no rates
+// there yet.
+internal sealed record WebSearchModel(
+    string Provider,
+    string ModelId,
+    UsageQuotaRates QuotaRates,
+    decimal QuotaUnitsPerWebSearch,
+    IChatClient Client,
+    ChatOptions Options)
 {
     public const string CredentialConfigurationPath = "WebSearch:OpenAIApiKey";
     private const string LunaModelId = "gpt-6-luna";
@@ -56,7 +64,13 @@ internal sealed record WebSearchModel(string Provider, string ModelId, IChatClie
             .AsIChatClient(LunaModelId);
 #pragma warning restore OPENAI001
 
-        return new WebSearchModel(ModelProviders.OpenAI, LunaModelId, client, CreateOptions());
+        return new WebSearchModel(
+            ModelProviders.OpenAI,
+            LunaModelId,
+            ModelQuotaRates.GptLuna,
+            ModelQuotaRates.QuotaUnitsPerOpenAIWebSearch,
+            client,
+            CreateOptions());
     }
 
     // Web search needs more reasoning than none or minimal to give good results.

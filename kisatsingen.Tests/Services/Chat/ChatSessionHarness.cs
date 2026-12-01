@@ -8,6 +8,7 @@ using kisatsingen.Services.KnowledgeFiles.Conversion;
 using kisatsingen.Services.KnowledgeFiles.Pipeline;
 using kisatsingen.Services.KnowledgeFiles.Reading;
 using kisatsingen.Tests.Services.Attachments;
+using kisatsingen.Tests.Services.Usage;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.AI;
@@ -380,6 +381,7 @@ internal sealed class FakeChatModelCatalog : IChatModelCatalog
         LongDescription = $"{displayName}, at length",
         Provider = "test",
         ModelId = $"{key}-wire-id",
+        QuotaRates = TestQuotaRates.OnePerToken,
         ContextWindowTokens = 128_000
     };
 }

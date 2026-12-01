@@ -320,6 +320,9 @@ namespace kisatsingen.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
 
+                    b.Property<long?>("QuotaUnits")
+                        .HasColumnType("bigint");
+
                     b.Property<long?>("ReasoningTokens")
                         .HasColumnType("bigint");
 
@@ -345,6 +348,8 @@ namespace kisatsingen.Migrations
                         .HasFilter("\"AssistantId\" IS NOT NULL");
 
                     b.HasIndex("UserId", "Timestamp");
+
+                    NpgsqlIndexBuilderExtensions.IncludeProperties(b.HasIndex("UserId", "Timestamp"), new[] { "QuotaUnits" });
 
                     b.ToTable("UsageRecords", t =>
                         {

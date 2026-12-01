@@ -41,7 +41,8 @@ public sealed class UserUsageRepository(IDbContextFactory<AppDbContext> factory)
             CachedInputTokens = newRecord.Usage.CachedInputTokens,
             ReasoningTokens = newRecord.Usage.ReasoningTokens,
             Status = newRecord.Status,
-            WebSearchCount = newRecord.WebSearchCount
+            WebSearchCount = newRecord.WebSearchCount,
+            QuotaUnits = newRecord.QuotaUnits
         });
 
         await db.SaveChangesAsync(ct);

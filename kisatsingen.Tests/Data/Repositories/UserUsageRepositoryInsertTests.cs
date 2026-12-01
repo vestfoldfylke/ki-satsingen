@@ -3,6 +3,7 @@ using kisatsingen.Data.Entities;
 using kisatsingen.Data.Repositories;
 using kisatsingen.Services.Chat;
 using kisatsingen.Services.KnowledgeFiles.Conversion;
+using kisatsingen.Tests.Services.Usage;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
 
@@ -56,6 +57,16 @@ public sealed class UserUsageRepositoryInsertTests(PostgresFixture fixture) : IA
         Assert.InRange(stored.Timestamp, before, DateTimeOffset.UtcNow);
     }
 
+    [Fact]
+    public async Task Stores_the_record_s_quota_units()
+    {
+        await InsertAsync(NewRecord(usage: new MessageUsage(1_000, 200)));
+
+        await using var db = await Factory.CreateDbContextAsync();
+        var stored = await db.UsageRecords.SingleAsync();
+        Assert.Equal(1_200, stored.QuotaUnits);
+    }
+
     // A turn stopped before the provider reported anything has no reported counts.
     [Fact]
     public async Task Stores_null_counts_when_none_are_provided()
@@ -70,6 +81,7 @@ public sealed class UserUsageRepositoryInsertTests(PostgresFixture fixture) : IA
         Assert.Null(stored.EstimatedInputTokens);
         Assert.Null(stored.EstimatedOutputTokens);
         Assert.Null(stored.CachedInputTokens);
+        Assert.Null(stored.QuotaUnits);
     }
 
     // A provider that reports part of the counts should not have zeros invented
@@ -169,7 +181,7 @@ public sealed class UserUsageRepositoryInsertTests(PostgresFixture fixture) : IA
     public async Task Stores_an_assistant_file_conversion_with_its_kind_and_assistant_and_no_turn()
     {
         var assistantId = Guid.Parse("44444444-4444-4444-4444-444444444444");
-        var spent = new ConversionTokenUsage("Mistral AI", "mistral-large-latest", new MessageUsage(1_000, 300));
+        var spent = new ConversionTokenUsage("Mistral AI", "mistral-large-latest", new MessageUsage(1_000, 300), TestQuotaRates.OnePerToken);
 
         await InsertAsync(NewUsageRecord.ForAssistantFileConversion(UserId, assistantId, spent));
 
@@ -193,6 +205,8 @@ public sealed class UserUsageRepositoryInsertTests(PostgresFixture fixture) : IA
             provider: "OpenAI",
             modelId: "gpt-6-luna",
             usage: new MessageUsage(2_000, 400),
+            quotaRates: TestQuotaRates.OnePerToken,
+            quotaUnitsPerWebSearch: TestQuotaRates.OnePerWebSearch,
             webSearchCount: 2));
 
         await using var db = await Factory.CreateDbContextAsync();
@@ -267,7 +281,7 @@ public sealed class UserUsageRepositoryInsertTests(PostgresFixture fixture) : IA
     [Fact]
     public async Task Persists_a_file_conversion_s_kind_as_its_enum_name()
     {
-        var spent = new ConversionTokenUsage("Mistral AI", "mistral-small-2603", new MessageUsage(1_000, 300));
+        var spent = new ConversionTokenUsage("Mistral AI", "mistral-small-2603", new MessageUsage(1_000, 300), TestQuotaRates.OnePerToken);
         await InsertAsync(NewUsageRecord.ForAssistantFileConversion(UserId, Guid.NewGuid(), spent));
 
         await using var db = await Factory.CreateDbContextAsync();
@@ -355,5 +369,6 @@ public sealed class UserUsageRepositoryInsertTests(PostgresFixture fixture) : IA
             provider: provider,
             modelId: modelId,
             usage: usage ?? new MessageUsage(1, 1),
+            quotaRates: TestQuotaRates.OnePerToken,
             status: status);
 }
