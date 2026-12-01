@@ -75,6 +75,16 @@ States of an attachment: Uploading → Ready → *(send)* Processing →
   header is its first row; a lone cell, such as a title, is a paragraph.
   Hidden sheets are left out. Values are written as stored (a formula's cached
   result, numbers in invariant form), except cells with a date or time format,
-  which are written as ISO dates and times.
+  which are written as ISO dates and times, and checkboxes, written as ☑ and ☐.
+  Bold, italic, strikethrough, superscript and subscript are kept, from the
+  cell's font and from rich text within a cell, as are links to addresses
+  outside the workbook. A cell merged across columns spans them in the table;
+  one merged down rows stays in its first row. Underline, colour, fill and
+  alignment have no Markdown and are left out, as for `.docx`. A cell with a
+  dropdown (a list data validation) gets a footnote reference, and the
+  dropdown's options are written once after its sheet, as
+  `[^valg1]: Valg i nedtrekkslisten: …`. The options are read from the typed
+  list, a range or a defined name, also on a hidden sheet, and cut after 100;
+  a list Excel computes, such as `INDIRECT(...)`, adds nothing.
 - `.png` and `.jpg`, read by a vision model (`ImageConversionModel`): a
   description followed by the text in the image.

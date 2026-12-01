@@ -56,7 +56,7 @@ internal sealed class DocxBlockText(DocxParagraphReader reader, CancellationToke
     private void AddParagraph(Paragraph paragraph, List<string> paragraphs)
     {
         var content = reader.Read(paragraph, allowsEmphasis: true);
-        foreach (var lines in DocxInlineMarkdown.ParagraphsOf(DocxInlineMarkdown.Write(content.Pieces)))
+        foreach (var lines in InlineMarkdown.ParagraphsOf(InlineMarkdown.Write(content.Pieces)))
         {
             paragraphs.Add(string.Join(LineSeparator, lines.Select(MarkdownEscape.BlockStart)));
         }

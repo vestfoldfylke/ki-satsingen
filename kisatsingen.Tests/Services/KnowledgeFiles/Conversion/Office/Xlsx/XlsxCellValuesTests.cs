@@ -30,9 +30,9 @@ public sealed class XlsxCellValuesTests
     {
         var row = ConvertCell(
             SharedStringCell("A2", 0),
-            sharedStrings: "<si><r><t xml:space=\"preserve\">Fet </t></r><r><rPr><b/></rPr><t>tekst</t></r><rPh sb=\"0\" eb=\"1\"><t>uttale</t></rPh></si>");
+            sharedStrings: "<si><r><t xml:space=\"preserve\">Delt </t></r><r><rPr><sz val=\"14\"/></rPr><t>tekst</t></r><rPh sb=\"0\" eb=\"1\"><t>uttale</t></rPh></si>");
 
-        Assert.Equal("| Fet tekst |", row);
+        Assert.Equal("| Delt tekst |", row);
     }
 
     [Fact]

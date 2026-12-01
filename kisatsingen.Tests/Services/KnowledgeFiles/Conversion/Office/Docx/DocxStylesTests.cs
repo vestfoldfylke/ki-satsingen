@@ -1,3 +1,4 @@
+using kisatsingen.Services.KnowledgeFiles.Conversion.Office;
 using kisatsingen.Services.KnowledgeFiles.Conversion.Office.Docx;
 using Xunit;
 using WordStyles = DocumentFormat.OpenXml.Wordprocessing.Styles;

@@ -1,17 +1,15 @@
 using System.Xml;
 using DocumentFormat.OpenXml;
+using DocumentFormat.OpenXml.Office.Y2022.FeaturePropertyBag;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 
 namespace kisatsingen.Services.KnowledgeFiles.Conversion.Office.Xlsx;
 
-// A workbook's visible sheets as Markdown: each sheet a heading with its name
-// and a table whose header is the sheet's first non-empty row.
+// A workbook's visible sheets as Markdown: each sheet a heading with its name,
+// followed by its tables and lone cells (XlsxSheetWriter).
 internal static class XlsxConverter
 {
-    private const string HiddenState = "hidden";
-    private const string VeryHiddenState = "veryHidden";
-
     public static OfficeConversionResult Convert(Stream stream, OfficeLimits limits, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
@@ -59,59 +57,16 @@ internal static class XlsxConverter
         var parts = new CheckedParts(ct);
         var workbook = parts.RootOf<Workbook>(workbookPart) ?? throw new InvalidDataException("The workbook part has no workbook.");
 
+        var styles = XlsxStyles.FromXml(
+            parts.RootOf<Stylesheet>(workbookPart.WorkbookStylesPart),
+            parts.RootOf<FeaturePropertyBags>(workbookPart.FeaturePropertyBagsPart));
         var cellValues = XlsxCellValues.FromXml(
             parts.RootOf<SharedStringTable>(workbookPart.SharedStringTablePart),
-            parts.RootOf<Stylesheet>(workbookPart.WorkbookStylesPart),
+            styles,
             IsDate1904(workbook));
 
-        return new XlsxContent(ReadVisibleSheets(workbook, workbookPart, parts), cellValues);
+        return new XlsxContent(XlsxSheetReader.ReadVisibleSheets(workbook, workbookPart, parts, cellValues, ct), cellValues);
     }
-
-    // In the workbook's order. Chart and dialog sheets have no cells, so only
-    // worksheets are read.
-    private static List<XlsxSheet> ReadVisibleSheets(Workbook workbook, WorkbookPart workbookPart, CheckedParts parts)
-    {
-        var sheets = new List<XlsxSheet>();
-
-        foreach (var sheet in workbook.Sheets?.Elements<Sheet>() ?? [])
-        {
-            if (IsHidden(sheet) || sheet.Id?.Value is not { } relationshipId)
-            {
-                continue;
-            }
-
-            if (!workbookPart.TryGetPartById(relationshipId, out var part) || part is not WorksheetPart worksheetPart)
-            {
-                continue;
-            }
-
-            if (parts.RootOf<Worksheet>(worksheetPart)?.GetFirstChild<SheetData>() is { } data)
-            {
-                sheets.Add(new XlsxSheet(sheet.Name?.Value ?? "", data, ReadTables(worksheetPart, parts)));
-            }
-        }
-
-        return sheets;
-    }
-
-    // A table without a readable range can't be placed, and its cells are
-    // written like any others.
-    private static List<XlsxTable> ReadTables(WorksheetPart worksheetPart, CheckedParts parts)
-    {
-        var tables = new List<XlsxTable>();
-
-        foreach (var tablePart in worksheetPart.TableDefinitionParts)
-        {
-            if (parts.RootOf<Table>(tablePart) is { } table && XlsxCellReference.RangeOf(table.Reference?.Value) is { } range)
-            {
-                tables.Add(new XlsxTable(table.DisplayName?.Value ?? table.Name?.Value ?? "", range));
-            }
-        }
-
-        return tables;
-    }
-
-    private static bool IsHidden(Sheet sheet) => sheet.State?.InnerText is HiddenState or VeryHiddenState;
 
     private static bool IsDate1904(Workbook workbook) => workbook.WorkbookProperties?.Date1904 is { HasValue: true, Value: true };
 

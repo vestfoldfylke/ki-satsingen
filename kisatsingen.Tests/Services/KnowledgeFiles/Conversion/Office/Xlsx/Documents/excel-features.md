@@ -68,7 +68,7 @@ Første kolonne og 2 tabeller som har tabell format, og 1 uten tabell format
 
 ## Ark4
 
-### Tabell3
+### Apeloff
 
 | Utgift 4 | 2025 | 2026 |
 | --- | --- | --- |
@@ -109,3 +109,24 @@ Første kolonne og 2 tabeller som har tabell format, og 1 uten tabell format
 | Diesel 6 | 20 | 8000 |
 | Strøm 6 | 2 | 90 |
 | SUM | 42 | 8990 |
+
+## Ark7
+
+| Dato | 2026-12-01 |
+| --- | --- |
+| Klokkeslett | 10:11:20 |
+| Dato med klokkeslett | 2026-12-01 10:11 |
+| Avkryssningsboks på | ☑ |
+| Avkryssningsboks av | ☐ |
+| Link | [https://www.vg.no/](https://www.vg.no/) |
+| To sammenslåtte kolonner bør vises helt sinnsykt riktig ved å bruke hele bredden |  |
+| Fet tekst | **Feit** |
+| Kursiv tekst | *Kurrsiv* |
+| Understreket tekst | Unda |
+| Rød tekst | Rød |
+| Gul bakgrunn | Gul |
+
+| Valgt moped | Suzuki TSX[^valg1] |
+| --- | --- |
+
+[^valg1]: Valg i nedtrekkslisten: Suzuki TSX, Aprilia, Scooter

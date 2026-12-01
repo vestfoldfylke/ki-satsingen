@@ -88,6 +88,8 @@ internal static class XlsxCellReference
 // Inclusive, 1-based.
 internal sealed record XlsxRange(long FirstRow, int FirstColumn, long LastRow, int LastColumn)
 {
-    public bool Contains(XlsxCell cell) =>
-        cell.Row >= FirstRow && cell.Row <= LastRow && cell.Column >= FirstColumn && cell.Column <= LastColumn;
+    public bool Contains(XlsxCell cell) => Contains(cell.Row, cell.Column);
+
+    public bool Contains(long row, int column) =>
+        row >= FirstRow && row <= LastRow && column >= FirstColumn && column <= LastColumn;
 }

@@ -1,20 +1,20 @@
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace kisatsingen.Services.KnowledgeFiles.Conversion.Office.Docx;
+namespace kisatsingen.Services.KnowledgeFiles.Conversion.Office;
 
 // Text from a paragraph's runs, with the formatting it has. Text may hold
 // "\n" for a line break. Markdown is written as it is, such as a link or an
 // equation; a paragraph break is a page break, which ends the paragraph and
 // starts a new one.
-internal readonly record struct DocxPiece(string Text, RunFormatting Formatting, DocxPieceKind Kind = DocxPieceKind.Text)
+internal readonly record struct InlinePiece(string Text, RunFormatting Formatting, InlinePieceKind Kind = InlinePieceKind.Text)
 {
-    public static readonly DocxPiece ParagraphBreak = new("", default, DocxPieceKind.ParagraphBreak);
+    public static readonly InlinePiece ParagraphBreak = new("", default, InlinePieceKind.ParagraphBreak);
 
-    public static DocxPiece Markdown(string markdown, RunFormatting formatting) => new(markdown, formatting, DocxPieceKind.Markdown);
+    public static InlinePiece Markdown(string markdown, RunFormatting formatting) => new(markdown, formatting, InlinePieceKind.Markdown);
 }
 
-internal enum DocxPieceKind
+internal enum InlinePieceKind
 {
     Text,
     Markdown,
@@ -33,7 +33,7 @@ internal enum DocxPieceKind
 //
 // Spaces and tabs in a row are one space, as Markdown shows them; leaving
 // them would only add characters, such as two spaces where an image was.
-internal static partial class DocxInlineMarkdown
+internal static partial class InlineMarkdown
 {
     private const string BoldMarker = "**";
     private const string ItalicMarker = "*";
@@ -44,7 +44,7 @@ internal static partial class DocxInlineMarkdown
     private const char LineBreak = '\n';
     private const char Space = ' ';
 
-    public static string Write(IReadOnlyList<DocxPiece> pieces)
+    public static string Write(IReadOnlyList<InlinePiece> pieces)
     {
         var markdown = new StringBuilder();
         var openMarkers = new List<string>();
@@ -55,7 +55,7 @@ internal static partial class DocxInlineMarkdown
 
         foreach (var piece in Joined(pieces))
         {
-            if (piece.Kind == DocxPieceKind.ParagraphBreak)
+            if (piece.Kind == InlinePieceKind.ParagraphBreak)
             {
                 Close(markdown, openMarkers, keptCount: 0);
                 markdown.Append(ParagraphSeparator);
@@ -112,14 +112,14 @@ internal static partial class DocxInlineMarkdown
         return markdown.ToString();
     }
 
-    private static IEnumerable<DocxPiece> Joined(IReadOnlyList<DocxPiece> pieces)
+    private static IEnumerable<InlinePiece> Joined(IReadOnlyList<InlinePiece> pieces)
     {
-        DocxPiece? pending = null;
+        InlinePiece? pending = null;
         var pendingText = new StringBuilder();
 
         foreach (var piece in pieces)
         {
-            if (pending is { Kind: DocxPieceKind.Text } previous && piece.Kind == DocxPieceKind.Text && previous.Formatting == piece.Formatting)
+            if (pending is { Kind: InlinePieceKind.Text } previous && piece.Kind == InlinePieceKind.Text && previous.Formatting == piece.Formatting)
             {
                 pendingText.Append(piece.Text);
                 continue;
@@ -141,22 +141,22 @@ internal static partial class DocxInlineMarkdown
     }
 
     // A piece's text as Markdown, without the markers around it.
-    private static string WrittenText(DocxPiece piece)
+    private static string WrittenText(InlinePiece piece)
     {
-        if (piece.Kind == DocxPieceKind.Markdown)
+        if (piece.Kind == InlinePieceKind.Markdown)
         {
             return piece.Text;
         }
 
         var text = LineBreakRun().Replace(piece.Text, LineBreak.ToString());
         var span = piece.Formatting.IsCode
-            ? DocxMarkdownCode.Span(text)
+            ? MarkdownCode.Span(text)
             : MarkdownEscape.Inline(SpaceRun().Replace(text, Space.ToString()));
 
         return piece.Formatting.VerticalPosition switch
         {
-            DocxVerticalPosition.Superscript => $"<{SuperscriptTags}>{span}</{SuperscriptTags}>",
-            DocxVerticalPosition.Subscript => $"<{SubscriptTags}>{span}</{SubscriptTags}>",
+            TextPosition.Superscript => $"<{SuperscriptTags}>{span}</{SuperscriptTags}>",
+            TextPosition.Subscript => $"<{SubscriptTags}>{span}</{SubscriptTags}>",
             _ => span
         };
     }

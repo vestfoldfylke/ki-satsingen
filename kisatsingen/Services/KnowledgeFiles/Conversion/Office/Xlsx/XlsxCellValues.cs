@@ -1,13 +1,13 @@
 using System.Globalization;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Spreadsheet;
-using static kisatsingen.Services.KnowledgeFiles.Conversion.Office.OpenXmlValues;
 
 namespace kisatsingen.Services.KnowledgeFiles.Conversion.Office.Xlsx;
 
-// A cell's text, unescaped. Values are written as stored, not as Excel would
-// format them: numbers in invariant form, a formula's cached result, and only
-// dates turned into something readable, since their stored form is a day count.
+// A cell's value as text and as inline Markdown with its formatting. Values
+// are written as stored, not as Excel would format them: numbers in invariant
+// form, a formula's cached result, and only dates turned into something
+// readable, since their stored form is a day count.
 internal sealed class XlsxCellValues
 {
     // The cell types (t attribute) read here. A cell without one is a number;
@@ -24,35 +24,44 @@ internal sealed class XlsxCellValues
     private const string TrueText = "SANN";
     private const string FalseText = "USANN";
 
-    private readonly IReadOnlyList<string> _sharedStrings;
-    private readonly IReadOnlyList<string?> _datePatternsByStyle;
+    private const string CheckedBox = "☑";
+    private const string UncheckedBox = "☐";
+
+    private readonly IReadOnlyList<OpenXmlElement> _sharedStrings;
+    private readonly XlsxStyles _styles;
     private readonly bool _isDate1904;
 
-    private XlsxCellValues(IReadOnlyList<string> sharedStrings, IReadOnlyList<string?> datePatternsByStyle, bool isDate1904)
+    private XlsxCellValues(IReadOnlyList<OpenXmlElement> sharedStrings, XlsxStyles styles, bool isDate1904)
     {
         _sharedStrings = sharedStrings;
-        _datePatternsByStyle = datePatternsByStyle;
+        _styles = styles;
         _isDate1904 = isDate1904;
     }
 
-    public static XlsxCellValues FromXml(SharedStringTable? sharedStrings, Stylesheet? stylesheet, bool isDate1904) =>
-        new(ReadSharedStrings(sharedStrings), XlsxDateFormats.PatternsByStyle(stylesheet), isDate1904);
+    public static XlsxCellValues FromXml(SharedStringTable? sharedStrings, XlsxStyles styles, bool isDate1904) =>
+        new([.. sharedStrings?.Elements<SharedStringItem>() ?? []], styles, isDate1904);
 
     // What the Markdown shows for the cell.
-    public string TextOf(Cell cell) => TypeOf(cell) switch
+    public XlsxCellContent ContentOf(Cell cell)
     {
-        SharedStringType => SharedStringOf(cell),
-        InlineStringType => StringItemText(cell.InlineString),
-        BooleanType => BooleanTextOf(StoredValueOf(cell)),
-        NumberType => NumberTextOf(cell),
-        _ => StoredValueOf(cell)
-    };
+        var formatting = _styles.FormattingOf(cell);
+        List<InlinePiece> pieces = TypeOf(cell) switch
+        {
+            SharedStringType => PiecesOf(SharedStringOf(cell), formatting),
+            InlineStringType => PiecesOf(cell.InlineString, formatting),
+            BooleanType => [Piece(BooleanTextOf(cell), formatting)],
+            NumberType => [Piece(NumberTextOf(cell), formatting)],
+            _ => [Piece(StoredValueOf(cell), formatting)]
+        };
 
-    // What the cell holds before TextOf reads it, for noticing cells a
+        return new XlsxCellContent(string.Concat(pieces.Select(piece => piece.Text)), InlineMarkdown.Write(pieces));
+    }
+
+    // What the cell holds before ContentOf reads it, for noticing cells a
     // conversion lost.
     public string StoredTextOf(Cell cell) => TypeOf(cell) switch
     {
-        SharedStringType => SharedStringOf(cell),
+        SharedStringType => StringItemText(SharedStringOf(cell)),
         InlineStringType => StringItemText(cell.InlineString),
         _ => StoredValueOf(cell)
     };
@@ -64,22 +73,26 @@ internal sealed class XlsxCellValues
 
     // An index outside the table is a broken file; the cell is left empty
     // rather than refusing the workbook for one cell.
-    private string SharedStringOf(Cell cell) =>
+    private OpenXmlElement? SharedStringOf(Cell cell) =>
         int.TryParse(StoredValueOf(cell), NumberStyles.None, CultureInfo.InvariantCulture, out var index) && index < _sharedStrings.Count
             ? _sharedStrings[index]
-            : "";
+            : null;
 
-    private static string BooleanTextOf(string stored) => stored switch
+    private string BooleanTextOf(Cell cell)
     {
-        StoredTrue => TrueText,
-        StoredFalse => FalseText,
-        _ => stored
-    };
+        var isCheckbox = _styles.IsCheckbox(cell);
+        return StoredValueOf(cell) switch
+        {
+            StoredTrue => isCheckbox ? CheckedBox : TrueText,
+            StoredFalse => isCheckbox ? UncheckedBox : FalseText,
+            var stored => stored
+        };
+    }
 
     private string NumberTextOf(Cell cell)
     {
         var stored = StoredValueOf(cell);
-        if (DatePatternOf(cell) is not { } pattern ||
+        if (_styles.DatePatternOf(cell) is not { } pattern ||
             !double.TryParse(stored, NumberStyles.Float, CultureInfo.InvariantCulture, out var serial) ||
             XlsxSerialDate.ToDateTime(serial, _isDate1904) is not { } date)
         {
@@ -89,22 +102,27 @@ internal sealed class XlsxCellValues
         return date.ToString(pattern, CultureInfo.InvariantCulture);
     }
 
-    private string? DatePatternOf(Cell cell) =>
-        ValueOf(cell.StyleIndex) is { } styleIndex && styleIndex < _datePatternsByStyle.Count
-            ? _datePatternsByStyle[(int)styleIndex]
-            : null;
-
-    private static List<string> ReadSharedStrings(SharedStringTable? table) =>
-        [.. table?.Elements<SharedStringItem>().Select(StringItemText) ?? []];
-
-    // A string is either one text element or rich text runs. Phonetic runs
-    // (rPh) are reading guides for East Asian text, not part of it.
-    private static string StringItemText(OpenXmlElement? item) => item is null
-        ? ""
-        : string.Concat(item.ChildElements.Select(child => child switch
+    // A string is either one text element or rich text runs. A run without
+    // properties has the cell's font. Phonetic runs (rPh) are reading guides
+    // for East Asian text, not part of it.
+    private static List<InlinePiece> PiecesOf(OpenXmlElement? item, RunFormatting cellFormatting) =>
+    [
+        .. item?.ChildElements.Select(child => child switch
         {
-            Text text => text.Text,
-            Run run => run.Text?.Text ?? "",
-            _ => ""
-        }));
+            Text text => Piece(text.Text, cellFormatting),
+            Run run => Piece(
+                run.Text?.Text ?? "",
+                run.RunProperties is { } properties ? XlsxStyles.FormattingOf(properties) : cellFormatting),
+            _ => (InlinePiece?)null
+        }).OfType<InlinePiece>() ?? []
+    ];
+
+    private static string StringItemText(OpenXmlElement? item) => string.Concat(PiecesOf(item, default).Select(piece => piece.Text));
+
+    // Excel writes a line break as "\n", other tools as "\r\n".
+    private static InlinePiece Piece(string text, RunFormatting formatting) => new(text.ReplaceLineEndings("\n"), formatting);
 }
+
+// Text is the plain value, for telling empty cells and counting what was
+// written. Markdown is it as inline Markdown, escaped and with its formatting.
+internal sealed record XlsxCellContent(string Text, string Markdown);

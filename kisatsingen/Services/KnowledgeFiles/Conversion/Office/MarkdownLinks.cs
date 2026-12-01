@@ -1,9 +1,9 @@
-namespace kisatsingen.Services.KnowledgeFiles.Conversion.Office.Docx;
+namespace kisatsingen.Services.KnowledgeFiles.Conversion.Office;
 
-internal static class DocxMarkdownLinks
+internal static class MarkdownLinks
 {
     // Text is inline Markdown, such as "**Søknad**", already escaped by
-    // DocxInlineMarkdown, so a bracket in it can't end it early.
+    // InlineMarkdown, so a bracket in it can't end it early.
     public static string Link(string text, string url) => $"[{text}]({EscapeUrl(url)})";
 
     // The image itself isn't in the Markdown, so it has no address; its

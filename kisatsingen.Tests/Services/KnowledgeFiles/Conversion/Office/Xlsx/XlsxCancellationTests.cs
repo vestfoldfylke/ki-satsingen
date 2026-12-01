@@ -13,8 +13,8 @@ public sealed class XlsxCancellationTests
     private static readonly CancellationToken Cancelled = new(canceled: true);
 
     private static XlsxContent ContentWithRow() => new(
-        [new XlsxSheet("Ark1", new SheetData($"<sheetData xmlns=\"{SpreadsheetNamespace}\">{TextRow(1, "a")}</sheetData>"), [])],
-        XlsxCellValues.FromXml(null, null, isDate1904: false));
+        [new XlsxSheet("Ark1", new SheetData($"<sheetData xmlns=\"{SpreadsheetNamespace}\">{TextRow(1, "a")}</sheetData>"), [], [], [], [])],
+        XlsxCellValues.FromXml(null, XlsxStyles.FromXml(null, null), isDate1904: false));
 
     // Before the file is even opened, so a broken file isn't reported as unreadable.
     [Fact]

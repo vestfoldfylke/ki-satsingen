@@ -26,7 +26,7 @@ internal static class XlsxBlocks
             }
 
             remaining = [.. remaining.Where(cell => !table.Range.Contains(cell))];
-            blocks.Add(new XlsxBlock(NameOf(table), inTable, table.Range.FirstColumn));
+            blocks.Add(new XlsxBlock(NameOf(table), [.. inTable.Select(cell => WithinColumns(cell, table.Range))], table.Range.FirstColumn));
         }
 
         foreach (var part in SplitAtEmptyRowsAndColumns(remaining, ct))
@@ -36,6 +36,12 @@ internal static class XlsxBlocks
 
         return [.. blocks.OrderBy(block => block.Cells.Min(cell => cell.Row)).ThenBy(block => block.FirstColumn)];
     }
+
+    // Excel doesn't merge cells in a table, but a file can say so; the span
+    // stops at the table's edge.
+    private static XlsxCell WithinColumns(XlsxCell cell, XlsxRange range) => cell.LastColumn > range.LastColumn
+        ? cell with { ColumnSpan = range.LastColumn - cell.Column + 1 }
+        : cell;
 
     private static string? NameOf(XlsxTable table) => string.IsNullOrWhiteSpace(table.Name)
         ? null
@@ -55,10 +61,10 @@ internal static class XlsxBlocks
         {
             ct.ThrowIfCancellationRequested();
 
-            var split = SplitAtGaps(part, cell => cell.Row);
+            var split = SplitAtGaps(part, cell => cell.Row, cell => cell.Row);
             if (split.Count == 1)
             {
-                split = SplitAtGaps(part, cell => cell.Column);
+                split = SplitAtGaps(part, cell => cell.Column, cell => cell.LastColumn);
             }
 
             if (split.Count == 1)
@@ -76,22 +82,23 @@ internal static class XlsxBlocks
         return finished;
     }
 
-    // Cuts wherever positions skip a number: an empty row or column.
-    private static List<List<XlsxCell>> SplitAtGaps(List<XlsxCell> cells, Func<XlsxCell, long> positionOf)
+    // Cuts wherever a row or column is empty: no cell covers it. A merged
+    // cell covers every column it spans, so it isn't cut from the cells it
+    // spans over.
+    private static List<List<XlsxCell>> SplitAtGaps(List<XlsxCell> cells, Func<XlsxCell, long> startOf, Func<XlsxCell, long> endOf)
     {
         var parts = new List<List<XlsxCell>> { new() };
-        long? previousPosition = null;
+        long? coveredUntil = null;
 
-        foreach (var cell in cells.OrderBy(positionOf))
+        foreach (var cell in cells.OrderBy(startOf))
         {
-            var position = positionOf(cell);
-            if (previousPosition is { } previous && position > previous + 1)
+            if (coveredUntil is { } covered && startOf(cell) > covered + 1)
             {
                 parts.Add([]);
             }
 
             parts[^1].Add(cell);
-            previousPosition = position;
+            coveredUntil = Math.Max(coveredUntil ?? long.MinValue, endOf(cell));
         }
 
         return parts;

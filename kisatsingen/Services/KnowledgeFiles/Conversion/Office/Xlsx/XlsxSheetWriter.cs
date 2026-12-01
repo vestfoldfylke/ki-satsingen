@@ -2,7 +2,8 @@ namespace kisatsingen.Services.KnowledgeFiles.Conversion.Office.Xlsx;
 
 // Writes each sheet with text as a heading with the sheet's name, followed by
 // its blocks (XlsxBlocks): an Excel table under a heading with its name, a
-// lone cell as a paragraph, and other blocks as tables. A table's header is
+// lone cell as a paragraph, and other blocks as tables. The options of the
+// sheet's dropdowns follow as footnotes (XlsxDropdownNotes). A table's header is
 // its first row, since a Markdown table needs one and that is where column
 // titles are.
 internal static class XlsxSheetWriter
@@ -16,18 +17,19 @@ internal static class XlsxSheetWriter
     public static int Write(XlsxContent content, MarkdownOutput output, CancellationToken ct)
     {
         var writtenTextCharacters = 0;
+        var dropdownNotes = new XlsxDropdownNotes();
 
         foreach (var sheet in content.Sheets)
         {
-            writtenTextCharacters += WriteSheet(sheet, content.CellValues, output, ct);
+            writtenTextCharacters += WriteSheet(sheet, content.CellValues, dropdownNotes, output, ct);
         }
 
         return writtenTextCharacters;
     }
 
-    private static int WriteSheet(XlsxSheet sheet, XlsxCellValues cellValues, MarkdownOutput output, CancellationToken ct)
+    private static int WriteSheet(XlsxSheet sheet, XlsxCellValues cellValues, XlsxDropdownNotes dropdownNotes, MarkdownOutput output, CancellationToken ct)
     {
-        var cells = XlsxGrid.Read(sheet.Data, cellValues, ct);
+        var cells = XlsxGrid.Read(sheet, cellValues, ct);
         if (cells.Count == 0)
         {
             return 0;
@@ -37,8 +39,11 @@ internal static class XlsxSheetWriter
 
         foreach (var block in XlsxBlocks.Of(cells, sheet.Tables, ct))
         {
-            WriteBlock(block, output, ct);
+            var referenced = block with { Cells = [.. block.Cells.Select(cell => dropdownNotes.Referenced(cell, sheet.Dropdowns))] };
+            WriteBlock(referenced, output, ct);
         }
+
+        dropdownNotes.WriteDefinitions(output);
 
         return cells.Sum(cell => XlsxTextCount.NonWhitespaceCharacters(cell.Text));
     }
@@ -52,7 +57,7 @@ internal static class XlsxSheetWriter
 
         if (block.IsLoneCell)
         {
-            output.Append($"{ParagraphText(block.Cells[0].Text)}\n\n");
+            output.Append($"{ParagraphText(block.Cells[0].Markdown)}\n\n");
             return;
         }
 
@@ -70,17 +75,19 @@ internal static class XlsxSheetWriter
             : text;
     }
 
-    // Lines are trimmed, since four leading spaces would make a code block,
-    // and blank lines dropped, since they would end the paragraph.
-    private static string ParagraphText(string text) => string.Join(
+    // The cell's Markdown is inline, so a line that starts like a block, such
+    // as "# ", is escaped. Lines are trimmed, since four leading spaces would
+    // make a code block, and blank lines dropped, since they would end the
+    // paragraph.
+    private static string ParagraphText(string markdown) => string.Join(
         "\n",
-        text.ReplaceLineEndings("\n")
+        markdown
             .Split('\n')
             .Where(line => !string.IsNullOrWhiteSpace(line))
-            .Select(line => MarkdownEscape.BlockStart(MarkdownEscape.Inline(line.Trim()))));
+            .Select(line => MarkdownEscape.BlockStart(line.Trim())));
 
     // The empty columns between cells become one cell spanning them, so the
-    // rows hold only the cells the sheet has.
+    // rows hold only the cells the sheet has. A merged cell spans its columns.
     private static List<IReadOnlyList<MarkdownTableCell>> TableRowsOf(XlsxBlock block, CancellationToken ct)
     {
         var rows = new List<IReadOnlyList<MarkdownTableCell>>();
@@ -99,8 +106,8 @@ internal static class XlsxSheetWriter
                     row.Add(new MarkdownTableCell("", cell.Column - nextColumn));
                 }
 
-                row.Add(new MarkdownTableCell(MarkdownEscape.Inline(cell.Text)));
-                nextColumn = cell.Column + 1;
+                row.Add(new MarkdownTableCell(cell.Markdown, cell.ColumnSpan));
+                nextColumn = Math.Max(nextColumn, cell.LastColumn + 1);
             }
 
             rows.Add(row);

@@ -16,19 +16,54 @@ internal static class TestXlsx
 
     // SheetDataXml is the <row> elements inside <sheetData>. State is the
     // sheet's visibility as written in workbook.xml, such as "hidden".
-    // Tables are the sheet's Excel tables (Insert > Table).
-    public sealed record TestSheet(string Name, string SheetDataXml, string? State = null, IReadOnlyList<TestTable>? Tables = null);
+    // Tables are the sheet's Excel tables (Insert > Table). MergedRanges are
+    // ranges such as "A1:B1". DataValidationsXml is the <dataValidation>
+    // elements of <dataValidations>; ExtensionsXml the <ext> elements of the
+    // worksheet's extLst, where Excel writes a dropdown with its options on
+    // another sheet.
+    public sealed record TestSheet(
+        string Name,
+        string SheetDataXml,
+        string? State = null,
+        IReadOnlyList<TestTable>? Tables = null,
+        IReadOnlyList<string>? MergedRanges = null,
+        IReadOnlyList<TestHyperlink>? Hyperlinks = null,
+        string? DataValidationsXml = null,
+        string? ExtensionsXml = null);
 
     // Range as written in the table part, such as "A1:C4".
     public sealed record TestTable(string Name, string Range);
+
+    // A link on Reference, such as "B2" or "B2:C3": to Url outside the
+    // workbook, or to Location, a place in it, such as "Ark2!A1".
+    public sealed record TestHyperlink(string Reference, string? Url = null, string? Location = null);
+
+    // The feature property bags Excel 365 writes for a workbook with
+    // checkboxes, with the checkbox style's xfComplement i="0" pointing at them.
+    public const string CheckboxFeaturePropertyBags =
+        "<bag type=\"Checkbox\"/><bag type=\"XFControls\"><bagId k=\"CellControl\">0</bagId></bag>" +
+        "<bag type=\"XFComplement\"><bagId k=\"XFControls\">1</bagId></bag>" +
+        "<bag type=\"XFComplements\" extRef=\"XFComplementsMapperExtRef\"><a k=\"MappedFeaturePropertyBags\"><bagId>2</bagId></a></bag>";
+
+    private const string FeaturePropertyBagsNamespace = "http://schemas.microsoft.com/office/spreadsheetml/2022/featurepropertybag";
+    private const string FeaturePropertyBagsRelationshipType = "http://schemas.microsoft.com/office/2022/11/relationships/FeaturePropertyBag";
+    private const string FeaturePropertyBagsContentType = "application/vnd.ms-excel.featurepropertybag+xml";
 
     public static byte[] WithSheetData(string sheetDataXml) => WithSheets(new TestSheet("Ark1", sheetDataXml));
 
     public static byte[] WithSheets(params TestSheet[] sheets) => WithParts(sheets);
 
     // sharedStrings is the <si> elements of sharedStrings.xml; styles the
-    // elements inside <styleSheet>, such as <numFmts> and <cellXfs>.
-    public static byte[] WithParts(IReadOnlyList<TestSheet> sheets, string? sharedStrings = null, string? styles = null, bool isDate1904 = false)
+    // elements inside <styleSheet>, such as <numFmts> and <cellXfs>;
+    // featurePropertyBags the <bag> elements of featurePropertyBag.xml;
+    // definedNames the <definedName> elements of workbook.xml.
+    public static byte[] WithParts(
+        IReadOnlyList<TestSheet> sheets,
+        string? sharedStrings = null,
+        string? styles = null,
+        bool isDate1904 = false,
+        string? featurePropertyBags = null,
+        string? definedNames = null)
     {
         var parts = new List<(string Name, string Content)>();
         var relationships = new List<Relationship>();
@@ -45,6 +80,7 @@ internal static class TestXlsx
             var name = $"worksheets/sheet{index + 1}.xml";
             var relationshipId = $"rIdSheet{index + 1}";
 
+            var sheetRelationships = new List<Relationship>();
             var tableRelationships = new List<Relationship>();
             foreach (var table in sheet.Tables ?? [])
             {
@@ -55,15 +91,43 @@ internal static class TestXlsx
                 overrides.Add(($"/xl/{tableName}", SpreadsheetContentTypes + "table+xml"));
             }
 
+            var hyperlinkElements = new List<string>();
+            foreach (var hyperlink in sheet.Hyperlinks ?? [])
+            {
+                if (hyperlink.Url is null)
+                {
+                    hyperlinkElements.Add($"<hyperlink ref=\"{hyperlink.Reference}\" location=\"{hyperlink.Location}\"/>");
+                    continue;
+                }
+
+                var relationshipIdOfLink = $"rIdLink{sheetRelationships.Count + 1}";
+                sheetRelationships.Add(new Relationship(relationshipIdOfLink, RelationshipTypes + "hyperlink", hyperlink.Url, IsExternal: true));
+                hyperlinkElements.Add($"<hyperlink ref=\"{hyperlink.Reference}\" r:id=\"{relationshipIdOfLink}\"/>");
+            }
+
+            sheetRelationships.AddRange(tableRelationships);
+            if (sheetRelationships.Count > 0)
+            {
+                parts.Add(($"xl/worksheets/_rels/sheet{index + 1}.xml.rels", Relationships([.. sheetRelationships])));
+            }
+
+            var mergeCells = sheet.MergedRanges is { Count: > 0 } merged
+                ? $"<mergeCells count=\"{merged.Count}\">{string.Concat(merged.Select(range => $"<mergeCell ref=\"{range}\"/>"))}</mergeCells>"
+                : "";
+            var dataValidations = sheet.DataValidationsXml is null
+                ? ""
+                : $"<dataValidations>{sheet.DataValidationsXml}</dataValidations>";
+            var extensions = sheet.ExtensionsXml is null
+                ? ""
+                : $"<extLst>{sheet.ExtensionsXml}</extLst>";
+            var hyperlinks = hyperlinkElements.Count > 0
+                ? $"<hyperlinks>{string.Concat(hyperlinkElements)}</hyperlinks>"
+                : "";
             var tableParts = tableRelationships.Count == 0
                 ? ""
                 : $"<tableParts count=\"{tableRelationships.Count}\">{string.Concat(tableRelationships.Select(relationship => $"<tablePart r:id=\"{relationship.Id}\"/>"))}</tableParts>";
-            if (tableRelationships.Count > 0)
-            {
-                parts.Add(($"xl/worksheets/_rels/sheet{index + 1}.xml.rels", Relationships([.. tableRelationships])));
-            }
 
-            parts.Add(($"xl/{name}", $"<worksheet xmlns=\"{SpreadsheetNamespace}\" xmlns:r=\"{RelationshipsNamespace}\"><sheetData>{sheet.SheetDataXml}</sheetData>{tableParts}</worksheet>"));
+            parts.Add(($"xl/{name}", $"<worksheet xmlns=\"{SpreadsheetNamespace}\" xmlns:r=\"{RelationshipsNamespace}\"><sheetData>{sheet.SheetDataXml}</sheetData>{mergeCells}{dataValidations}{hyperlinks}{tableParts}{extensions}</worksheet>"));
             relationships.Add(new Relationship(relationshipId, RelationshipTypes + "worksheet", name));
             overrides.Add(($"/xl/{name}", SpreadsheetContentTypes + "worksheet+xml"));
 
@@ -85,9 +149,16 @@ internal static class TestXlsx
 
         AddPart(sharedStrings, "sharedStrings.xml", "sst", "sharedStrings", "sharedStrings+xml");
         AddPart(styles, "styles.xml", "styleSheet", "styles", "styles+xml");
+        if (featurePropertyBags is not null)
+        {
+            const string bagsName = "featurePropertyBag/featurePropertyBag.xml";
+            parts.Add(($"xl/{bagsName}", $"<FeaturePropertyBags xmlns=\"{FeaturePropertyBagsNamespace}\">{featurePropertyBags}</FeaturePropertyBags>"));
+            relationships.Add(new Relationship("rIdBags", FeaturePropertyBagsRelationshipType, bagsName));
+            overrides.Add(($"/xl/{bagsName}", FeaturePropertyBagsContentType));
+        }
 
         var workbookProperties = isDate1904 ? "<workbookPr date1904=\"1\"/>" : "";
-        var workbookXml = $"<workbook xmlns=\"{SpreadsheetNamespace}\" xmlns:r=\"{RelationshipsNamespace}\">{workbookProperties}<sheets>{string.Concat(sheetElements)}</sheets></workbook>";
+        var workbookXml = $"<workbook xmlns=\"{SpreadsheetNamespace}\" xmlns:r=\"{RelationshipsNamespace}\">{workbookProperties}<sheets>{string.Concat(sheetElements)}</sheets>{(definedNames is null ? "" : $"<definedNames>{definedNames}</definedNames>")}</workbook>";
 
         parts.Add(("xl/workbook.xml", workbookXml));
         parts.Add(("xl/_rels/workbook.xml.rels", Relationships([.. relationships])));
@@ -117,6 +188,31 @@ internal static class TestXlsx
     // cellXfs with one style per number format ID, so style index i has formatIds[i].
     public static string CellStyles(params int[] formatIds) =>
         $"<cellXfs count=\"{formatIds.Length}\">{string.Concat(formatIds.Select(id => $"<xf numFmtId=\"{id}\"/>"))}</cellXfs>";
+
+    // A font per style, so style index i has fonts[i]. A font is the elements
+    // inside <font>, such as "<b/>" or "<i/><u/>".
+    public static string FontStyles(params string[] fonts) =>
+        $"<fonts count=\"{fonts.Length}\">{string.Concat(fonts.Select(font => $"<font>{font}</font>"))}</fonts>" +
+        $"<cellXfs count=\"{fonts.Length}\">{string.Concat(fonts.Select((_, index) => $"<xf numFmtId=\"0\" fontId=\"{index}\"/>"))}</cellXfs>";
+
+    // Style 1 is a checkbox, as Excel 365 writes it, for CheckboxFeaturePropertyBags.
+    public const string CheckboxStyles =
+        "<cellXfs count=\"2\"><xf numFmtId=\"0\"/><xf numFmtId=\"0\"><extLst>" +
+        "<ext uri=\"{C7286773-470A-42A8-94C5-96B5CB345126}\" xmlns:xfpb=\"" + FeaturePropertyBagsNamespace + "\"><xfpb:xfComplement i=\"0\"/></ext>" +
+        "</extLst></xf></cellXfs>";
+
+    // A dropdown on reference, such as "B2" or "B2:B9 D4", with formula1 as
+    // written in <dataValidations>, such as "\"Ja,Nei\"" or "$A$1:$A$3".
+    public static string ListValidation(string reference, string formula) =>
+        $"<dataValidation type=\"list\" allowBlank=\"1\" sqref=\"{reference}\"><formula1>{formula}</formula1></dataValidation>";
+
+    // A dropdown as Excel writes one whose options are on another sheet:
+    // in the worksheet's extLst, with formula and sqref as elements.
+    public static string ListValidationExtension(string reference, string formula) =>
+        "<ext uri=\"{CCE6A557-97BC-4b89-ADB6-D9C93CAAB3DF}\" xmlns:x14=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/main\">" +
+        "<x14:dataValidations count=\"1\" xmlns:xm=\"http://schemas.microsoft.com/office/excel/2006/main\">" +
+        $"<x14:dataValidation type=\"list\" allowBlank=\"1\"><x14:formula1><xm:f>{formula}</xm:f></x14:formula1><xm:sqref>{reference}</xm:sqref></x14:dataValidation>" +
+        "</x14:dataValidations></ext>";
 
     public static string NumberFormat(int id, string formatCode) => $"<numFmts><numFmt numFmtId=\"{id}\" formatCode=\"{formatCode}\"/></numFmts>";
 
