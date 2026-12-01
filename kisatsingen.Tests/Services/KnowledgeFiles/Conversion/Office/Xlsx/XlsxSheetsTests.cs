@@ -241,4 +241,14 @@ public sealed class XlsxSheetsTests
 
         Assert.Equal(("## Ark1\n\nbeholdt", true), (result.Markdown, result.WrittenTextCharacters < result.SourceTextCharacters));
     }
+
+    [Fact]
+    public void Digits_excel_hides_in_a_number_do_not_count_as_lost_text()
+    {
+        var xlsx = WithSheetData(Row(1, NumberCell("A1", "1234.5600000000001")));
+
+        var result = Convert(xlsx);
+
+        Assert.Equal((7, 7), (result.SourceTextCharacters, result.WrittenTextCharacters));
+    }
 }

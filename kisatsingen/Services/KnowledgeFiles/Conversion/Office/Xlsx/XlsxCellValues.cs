@@ -61,11 +61,14 @@ internal sealed class XlsxCellValues
     }
 
     // What the cell holds before ContentOf reads it, for noticing cells a
-    // conversion lost.
+    // conversion lost. A number is counted as written, so the digits Excel
+    // hides, as in 1234.5600000000001, and a time's day fraction don't count
+    // as lost.
     public string StoredTextOf(Cell cell) => TypeOf(cell) switch
     {
         SharedStringType => StringItemText(SharedStringOf(cell)),
         InlineStringType => StringItemText(cell.InlineString),
+        NumberType => NumberTextOf(cell),
         _ => StoredValueOf(cell)
     };
 
