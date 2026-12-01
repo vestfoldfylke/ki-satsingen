@@ -12,6 +12,11 @@ internal static class OpenXmlValues
         : null;
 
     // Null when absent or not a number.
+    public static uint? ValueOf(UInt32Value? number) => number is { HasValue: true }
+        ? number.Value
+        : null;
+
+    // Null when absent or not a number.
     public static long? ValueOf(IntegerValue? number) => number is { HasValue: true }
         ? number.Value
         : null;

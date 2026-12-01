@@ -27,6 +27,7 @@ internal static class KnowledgeFilePipelineServiceCollectionExtensions
             new ImageDocumentConverter(imageConversionModel, sp.GetRequiredService<ILogger<ImageDocumentConverter>>()));
         services.AddSingleton<IDocumentConverter, PdfDocumentConverter>();
         services.AddSingleton<IDocumentConverter, DocxDocumentConverter>();
+        services.AddSingleton<IDocumentConverter, XlsxDocumentConverter>();
         services.AddSingleton<DocumentConverterRegistry>();
         services.AddSingleton<IDocumentSummarizer, OpeningExcerptSummarizer>();
         services.AddSingleton<KnowledgeFilePipelineMetrics>();

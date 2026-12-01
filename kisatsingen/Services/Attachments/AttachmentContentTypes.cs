@@ -14,6 +14,7 @@ public static class AttachmentContentTypes
     private const string Images = "bilder";
     private const string PdfFiles = "PDF-filer";
     private const string DocxFiles = "Word-dokumenter";
+    private const string XlsxFiles = "Excel-filer";
 
     // See magic bytes / file type signatures here: https://www.garykessler.net/library/file_sigs_GCK_latest.html
     public static readonly AttachmentType PlainText = new("text/plain", Signature: null);
@@ -22,6 +23,7 @@ public static class AttachmentContentTypes
     public static readonly AttachmentType Jpeg = new("image/jpeg", [0xFF, 0xD8, 0xFF]);
     public static readonly AttachmentType Pdf = new("application/pdf", [.. "%PDF"u8]);
     public static readonly AttachmentType Docx = new("application/vnd.openxmlformats-officedocument.wordprocessingml.document", [0x50, 0x4B, 0x03, 0x04]);
+    public static readonly AttachmentType Xlsx = new("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", [0x50, 0x4B, 0x03, 0x04]);
 
     private sealed record AllowedExtension(string Extension, AttachmentType Type, string KindName);
 
@@ -36,7 +38,8 @@ public static class AttachmentContentTypes
         new(".jpg", Jpeg, Images),
         new(".jpeg", Jpeg, Images),
         new(".pdf", Pdf, PdfFiles),
-        new(".docx", Docx, DocxFiles)
+        new(".docx", Docx, DocxFiles),
+        new(".xlsx", Xlsx, XlsxFiles)
     ];
 
     private static readonly Dictionary<string, AttachmentType> ByExtension =

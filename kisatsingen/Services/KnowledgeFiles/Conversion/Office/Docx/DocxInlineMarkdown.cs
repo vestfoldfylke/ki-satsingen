@@ -151,7 +151,7 @@ internal static partial class DocxInlineMarkdown
         var text = LineBreakRun().Replace(piece.Text, LineBreak.ToString());
         var span = piece.Formatting.IsCode
             ? DocxMarkdownCode.Span(text)
-            : DocxMarkdownEscape.Inline(SpaceRun().Replace(text, Space.ToString()));
+            : MarkdownEscape.Inline(SpaceRun().Replace(text, Space.ToString()));
 
         return piece.Formatting.VerticalPosition switch
         {
