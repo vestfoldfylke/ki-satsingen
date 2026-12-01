@@ -8,6 +8,7 @@ namespace kisatsingen.Services.KnowledgeFiles.Conversion.Office.Xlsx;
 //   "Ja,Nei,Kanskje"      the options typed in, separated by commas
 //   $A$1:$A$3             a range on the dropdown's own sheet
 //   'Ark 8'!$A$1:$A$3     a range on another sheet
+//   Lister!$A:$A          a whole column, here on another sheet
 //   Mopeder               a defined name for such a range
 //
 // Anything else, such as =OFFSET(...) or =INDIRECT(...), is computed by Excel
@@ -66,7 +67,7 @@ internal static partial class XlsxListFormula
         ? name[1..^1].Replace($"{SheetQuote}{SheetQuote}", $"{SheetQuote}")
         : name;
 
-    [GeneratedRegex(@"^(?:(?<sheet>'(?:[^']|'')+'|[^'!]+)!)?(?<range>\$?[A-Za-z]{1,3}\$?[0-9]+(?::\$?[A-Za-z]{1,3}\$?[0-9]+)?)$")]
+    [GeneratedRegex(@"^(?:(?<sheet>'(?:[^']|'')+'|[^'!]+)!)?(?<range>\$?[A-Za-z]{1,3}\$?[0-9]+(?::\$?[A-Za-z]{1,3}\$?[0-9]+)?|\$?[A-Za-z]{1,3}:\$?[A-Za-z]{1,3})$")]
     private static partial Regex Reference();
 
     [GeneratedRegex(@"^[\p{L}_\\][\p{L}\p{N}_.\\]*$")]

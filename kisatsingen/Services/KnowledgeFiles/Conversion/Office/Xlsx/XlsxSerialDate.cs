@@ -7,7 +7,8 @@ internal static class XlsxSerialDate
     private const double SecondsPerDay = 86_400;
 
     // Serial 60 is 29 February 1900, which never was: Excel kept Lotus 1-2-3's
-    // leap year bug. Serials after it are one day later than their count.
+    // leap year bug, so from serial 61 on, the serial is one higher than the
+    // days since 1899-12-31.
     private const double FictionalLeapDaySerial = 60;
 
     // The first serial past 9999-12-31, the last day DateTime holds.

@@ -29,7 +29,8 @@ public sealed class XlsxSerialDateTests
         Assert.Equal(DateTime.Parse(expected, CultureInfo.InvariantCulture), date);
     }
 
-    // 0.0000115740 days is just under a second.
+    // 0.0000057 days is just under half a second, so 12:00 minus it rounds
+    // back to 12:00:00.
     [Fact]
     public void A_time_is_rounded_to_the_second()
     {

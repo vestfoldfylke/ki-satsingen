@@ -45,6 +45,14 @@ public sealed class XlsxListFormulaTests
     }
 
     [Fact]
+    public void A_whole_column_is_a_range_down_every_row()
+    {
+        var source = XlsxListFormula.Parse("Lister!$A:$A");
+
+        Assert.Equal(new XlsxListSource.Reference("Lister", new XlsxRange(1, 1, 1_048_576, 1)), source);
+    }
+
+    [Fact]
     public void A_name_is_a_defined_name_to_look_up()
     {
         var source = XlsxListFormula.Parse("Mopeder");
@@ -55,7 +63,6 @@ public sealed class XlsxListFormulaTests
     [Theory]
     [InlineData("INDIRECT(\"Ark8!A1:A3\")")]
     [InlineData("OFFSET($A$1,0,0,3,1)")]
-    [InlineData("$A:$A")]
     [InlineData("")]
     [InlineData(null)]
     public void A_formula_excel_computes_has_no_options_to_read(string? formula)

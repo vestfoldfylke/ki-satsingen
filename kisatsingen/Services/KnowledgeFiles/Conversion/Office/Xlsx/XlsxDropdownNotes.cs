@@ -21,9 +21,13 @@ internal sealed class XlsxDropdownNotes
     private readonly List<(int Number, XlsxDropdown Dropdown)> _unwritten = [];
 
     // The cell with a reference to its dropdown's footnote, or as it is when
-    // it has none. When dropdowns overlap, the first in the sheet wins, as in Excel.
-    public XlsxCell Referenced(XlsxCell cell, IReadOnlyList<XlsxDropdown> dropdowns)
+    // it has none. A dropdown referenced for the first time gets the next
+    // number, and its footnote waits for WriteDefinitions. When dropdowns
+    // overlap, the first in the sheet wins, as in Excel.
+    public XlsxCell AddFootnoteReference(XlsxCell cell, IReadOnlyList<XlsxDropdown> dropdowns, CancellationToken ct)
     {
+        ct.ThrowIfCancellationRequested();
+
         var dropdown = dropdowns.FirstOrDefault(dropdown => dropdown.Ranges.Any(range => range.Contains(cell)));
         if (dropdown is null)
         {

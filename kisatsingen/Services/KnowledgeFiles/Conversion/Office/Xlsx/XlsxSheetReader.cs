@@ -91,7 +91,9 @@ internal static class XlsxSheetReader
 
     // Only links to an address outside the workbook have a relationship. A
     // link to a place in the workbook (location) has nothing a reader of the
-    // Markdown could follow, and its cell stays plain text.
+    // Markdown could follow, and its cell stays plain text. On a link with a
+    // relationship, location is the address's #fragment, which Excel keeps
+    // out of the relationship.
     private static List<XlsxHyperlink> ReadHyperlinks(Worksheet worksheet, WorksheetPart worksheetPart)
     {
         var urlsById = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -107,7 +109,8 @@ internal static class XlsxSheetReader
             if (hyperlink.Id?.Value is { } id && urlsById.TryGetValue(id, out var url) &&
                 XlsxCellReference.RangeOf(hyperlink.Reference?.Value) is { } range)
             {
-                hyperlinks.Add(new XlsxHyperlink(range, url));
+                var address = hyperlink.Location?.Value is { Length: > 0 } fragment ? $"{url}#{fragment}" : url;
+                hyperlinks.Add(new XlsxHyperlink(range, address));
             }
         }
 
