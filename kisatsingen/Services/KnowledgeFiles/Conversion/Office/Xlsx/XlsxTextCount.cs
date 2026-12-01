@@ -7,9 +7,11 @@ namespace kisatsingen.Services.KnowledgeFiles.Conversion.Office.Xlsx;
 // Markdown trims it.
 internal static class XlsxTextCount
 {
+    // Summed as a long, since a workbook's cells can hold more text than an
+    // int counts; the total is capped at int.MaxValue.
     public static int Of(XlsxContent content, CancellationToken ct)
     {
-        var characters = 0;
+        long characters = 0;
 
         foreach (var sheet in content.Sheets)
         {
@@ -17,11 +19,11 @@ internal static class XlsxTextCount
             {
                 ct.ThrowIfCancellationRequested();
 
-                characters += row.Elements<Cell>().Sum(cell => NonWhitespaceCharacters(content.CellValues.StoredTextOf(cell)));
+                characters += row.Elements<Cell>().Sum(cell => (long)NonWhitespaceCharacters(content.CellValues.StoredTextOf(cell)));
             }
         }
 
-        return characters;
+        return (int)Math.Min(characters, int.MaxValue);
     }
 
     public static int NonWhitespaceCharacters(string text) => text.Count(character => !char.IsWhiteSpace(character));

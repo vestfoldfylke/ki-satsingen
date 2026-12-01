@@ -59,12 +59,14 @@ internal sealed class XlsxStyles
         ? (int)style
         : null;
 
-    // <b/> is on; <b val="0"/> is off.
-    private static bool IsOn(BooleanPropertyType? property) => property is not null && (property.Val?.Value ?? true);
+    // <b/> is on; <b val="0"/> is off. A value the SDK can't parse counts as
+    // on, as in DocxToggle; .Value would throw on it.
+    private static bool IsOn(BooleanPropertyType? property) =>
+        property is not null && (property.Val is not { HasValue: true } value || value.Value);
 
     private static TextPosition PositionOf(VerticalTextAlignment? alignment)
     {
-        var position = alignment?.Val?.Value;
+        VerticalAlignmentRunValues? position = alignment?.Val is { HasValue: true } value ? value.Value : null;
         return position == VerticalAlignmentRunValues.Superscript ? TextPosition.Superscript
             : position == VerticalAlignmentRunValues.Subscript ? TextPosition.Subscript
             : TextPosition.Baseline;

@@ -6,8 +6,9 @@ namespace kisatsingen.Services.KnowledgeFiles.Conversion.Office.Xlsx;
 
 // A cell's value as text and as inline Markdown with its formatting. Values
 // are written as stored, not as Excel would format them: numbers in invariant
-// form, a formula's cached result, and only dates turned into something
-// readable, since their stored form is a day count.
+// form to the 15 significant digits Excel shows, a formula's cached result,
+// and only dates turned into something readable, since their stored form is
+// a day count.
 internal sealed class XlsxCellValues
 {
     // The cell types (t attribute) read here. A cell without one is a number;
@@ -23,6 +24,8 @@ internal sealed class XlsxCellValues
     // As Norwegian Excel shows them.
     private const string TrueText = "SANN";
     private const string FalseText = "USANN";
+
+    private const string ShownNumberFormat = "G15";
 
     private const string CheckedBox = "☑";
     private const string UncheckedBox = "☐";
@@ -92,14 +95,32 @@ internal sealed class XlsxCellValues
     private string NumberTextOf(Cell cell)
     {
         var stored = StoredValueOf(cell);
-        if (_styles.DatePatternOf(cell) is not { } pattern ||
-            !double.TryParse(stored, NumberStyles.Float, CultureInfo.InvariantCulture, out var serial) ||
-            XlsxSerialDate.ToDateTime(serial, _isDate1904) is not { } date)
+        if (!double.TryParse(stored, NumberStyles.Float, CultureInfo.InvariantCulture, out var number))
         {
             return stored;
         }
 
-        return date.ToString(pattern, CultureInfo.InvariantCulture);
+        if (_styles.DatePatternOf(cell) is not { } pattern)
+        {
+            return ShownNumberOf(stored, number);
+        }
+
+        var shownPattern = XlsxSerialDate.IsTimeOnly(number, _isDate1904) ? XlsxDateFormats.TimePartOf(pattern) : pattern;
+        if (shownPattern is null || XlsxSerialDate.ToDateTime(number, _isDate1904) is not { } date)
+        {
+            return ShownNumberOf(stored, number);
+        }
+
+        return date.ToString(shownPattern, CultureInfo.InvariantCulture);
+    }
+
+    // Excel stores up to 17 significant digits but shows 15, so 0.1 + 0.2 is
+    // stored as 0.30000000000000004 and shown as 0.3. A number that 15 digits
+    // hold exactly stays as stored, keeping its form, such as 1.5E-7.
+    private static string ShownNumberOf(string stored, double number)
+    {
+        var shown = number.ToString(ShownNumberFormat, CultureInfo.InvariantCulture);
+        return double.Parse(shown, CultureInfo.InvariantCulture) == number ? stored : shown;
     }
 
     // A string is either one text element or rich text runs. A run without

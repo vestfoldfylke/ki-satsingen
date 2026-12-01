@@ -41,6 +41,33 @@ public sealed class XlsxFormattingTests
         Assert.Equal("| Vanlig |", row);
     }
 
+    // As in Word documents: <b val="yes"/> isn't a value the SDK reads, but the element is there.
+    [Fact]
+    public void A_font_toggle_with_an_unreadable_value_is_on()
+    {
+        var row = ConvertCell(StyledCell("Feit"), styles: FontStyles("", "<b val=\"yes\"/>"));
+
+        Assert.Equal("| **Feit** |", row);
+    }
+
+    [Fact]
+    public void A_rich_text_run_with_an_unreadable_toggle_value_is_converted()
+    {
+        var row = ConvertCell(
+            SharedStringCell("A2", 0),
+            sharedStrings: "<si><r><rPr><i val=\"x\"/></rPr><t>Tekst</t></r></si>");
+
+        Assert.Equal("| *Tekst* |", row);
+    }
+
+    [Fact]
+    public void A_vertical_alignment_with_an_unreadable_value_is_baseline()
+    {
+        var row = ConvertCell(StyledCell("Tekst"), styles: FontStyles("", "<vertAlign val=\"foo\"/>"));
+
+        Assert.Equal("| Tekst |", row);
+    }
+
     // Markdown has no way to show them, as Word documents' don't either.
     [Fact]
     public void Underline_colour_and_fill_are_left_out()

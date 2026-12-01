@@ -82,6 +82,16 @@ public sealed class XlsxCellValuesTests
         Assert.Equal($"| {stored} |", row);
     }
 
+    [Theory]
+    [InlineData("0.30000000000000004", "0.3")]
+    [InlineData("1234.5600000000001", "1234.56")]
+    public void A_number_with_more_digits_than_excel_shows_is_rounded_to_15_significant_digits(string stored, string expected)
+    {
+        var row = ConvertCell(NumberCell("A2", stored));
+
+        Assert.Equal($"| {expected} |", row);
+    }
+
     [Fact]
     public void A_number_with_a_number_format_that_is_not_a_date_shows_as_stored()
     {
@@ -107,6 +117,22 @@ public sealed class XlsxCellValuesTests
         var row = ConvertCell(NumberCell("A2", stored, style: 1), styles: NumberFormat(164, formatCode) + CellStyles(0, 164));
 
         Assert.Equal($"| {expected} |", row);
+    }
+
+    [Fact]
+    public void A_time_only_value_with_a_date_and_time_format_shows_only_its_time()
+    {
+        var row = ConvertCell(NumberCell("A2", "0.5", style: 1), styles: NumberFormat(164, "dd.mm.yyyy hh:mm") + CellStyles(0, 164));
+
+        Assert.Equal("| 12:00 |", row);
+    }
+
+    [Fact]
+    public void A_time_only_value_with_a_date_format_shows_the_number()
+    {
+        var row = ConvertCell(NumberCell("A2", "0.5", style: 1), styles: CellStyles(0, 14));
+
+        Assert.Equal("| 0.5 |", row);
     }
 
     [Fact]

@@ -9,15 +9,21 @@ namespace kisatsingen.Services.KnowledgeFiles.Conversion.Office.Xlsx;
 //
 // Cells are placed by their reference. The reference is optional, so a cell
 // without one comes after the cell before it, and a row without one after the
-// row before it. A cell given twice keeps the last.
+// row before it. A cell given twice keeps the last. A cell inside a merged
+// range, other than its first, is left out, as Excel hides it.
+//
+// Throws MarkdownTooLongException as soon as the cells' Markdown passes
+// maxCharacters, so many cells sharing one long string can't fill memory
+// before the output's own check.
 internal static class XlsxGrid
 {
-    public static List<XlsxCell> Read(XlsxSheet sheet, XlsxCellValues cellValues, CancellationToken ct)
+    public static List<XlsxCell> Read(XlsxSheet sheet, XlsxCellValues cellValues, int maxCharacters, CancellationToken ct)
     {
         var cellsByPosition = new SortedDictionary<(long Row, int Column), XlsxCell>();
         var columnSpans = ColumnSpansOf(sheet.MergedRanges);
         var hyperlinks = new XlsxHyperlinkLookup(sheet.Hyperlinks);
         long previousRowIndex = 0;
+        long markdownCharacters = 0;
 
         foreach (var row in sheet.Data.Elements<Row>())
         {
@@ -41,6 +47,12 @@ internal static class XlsxGrid
                     ? MarkdownLinks.Link(content.Markdown.ReplaceLineEndings(" ").Trim(), url)
                     : content.Markdown;
 
+                markdownCharacters += markdown.Length;
+                if (markdownCharacters > maxCharacters)
+                {
+                    throw new MarkdownTooLongException(maxCharacters);
+                }
+
                 cellsByPosition[(rowIndex, column)] = new XlsxCell(
                     rowIndex,
                     column,
@@ -50,8 +62,37 @@ internal static class XlsxGrid
             }
         }
 
-        return [.. cellsByPosition.Values];
+        return WithoutCellsHiddenByMerges(cellsByPosition.Values, sheet.MergedRanges);
     }
+
+    // cells are ordered by row, so the ranges are swept down the rows,
+    // checking each cell only against the ranges covering its row.
+    private static List<XlsxCell> WithoutCellsHiddenByMerges(IEnumerable<XlsxCell> cells, IReadOnlyList<XlsxRange> mergedRanges)
+    {
+        var rangesByFirstRow = mergedRanges.OrderBy(range => range.FirstRow).ToList();
+        var activeRanges = new List<XlsxRange>();
+        var nextRange = 0;
+        var shownCells = new List<XlsxCell>();
+
+        foreach (var cell in cells)
+        {
+            activeRanges.RemoveAll(range => range.LastRow < cell.Row);
+            while (nextRange < rangesByFirstRow.Count && rangesByFirstRow[nextRange].FirstRow <= cell.Row)
+            {
+                activeRanges.Add(rangesByFirstRow[nextRange++]);
+            }
+
+            if (!activeRanges.Any(range => IsHiddenBy(range, cell)))
+            {
+                shownCells.Add(cell);
+            }
+        }
+
+        return shownCells;
+    }
+
+    private static bool IsHiddenBy(XlsxRange range, XlsxCell cell) =>
+        range.Contains(cell) && (cell.Row, cell.Column) != (range.FirstRow, range.FirstColumn);
 
     // Markdown can't merge rows, so a merged range spans only its columns, and
     // its text stays in its first row.

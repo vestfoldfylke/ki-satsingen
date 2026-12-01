@@ -13,12 +13,14 @@ internal static class XlsxSheetReader
 
     // In the workbook's order. Chart and dialog sheets have no cells, so only
     // worksheets are read. Dropdowns are read once every visible sheet is
-    // loaded, since their options can be on any of them.
+    // loaded, since their options can be on any of them. maxCharacters bounds
+    // the cells read for dropdown options (XlsxDropdownReader).
     public static List<XlsxSheet> ReadVisibleSheets(
         Workbook workbook,
         WorkbookPart workbookPart,
         CheckedParts parts,
         XlsxCellValues cellValues,
+        int maxCharacters,
         CancellationToken ct)
     {
         var loaded = new List<(string Name, int Index, Worksheet Worksheet, SheetData Data, WorksheetPart Part)>();
@@ -49,7 +51,7 @@ internal static class XlsxSheetReader
             loadedSheets.TryAdd(sheet.Name, sheet.Data);
         }
 
-        var dropdowns = new XlsxDropdownReader(workbook, workbookPart, parts, cellValues, loadedSheets, ct);
+        var dropdowns = new XlsxDropdownReader(workbook, workbookPart, parts, cellValues, loadedSheets, maxCharacters, ct);
 
         return
         [

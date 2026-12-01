@@ -23,7 +23,7 @@ internal static class XlsxConverter
                 return OfficeConversionResult.TooLarge(ConversionRejections.XlsxTooLargeUncompressed);
             }
 
-            content = Load(stream, ct);
+            content = Load(stream, limits.MaxCharacters, ct);
         }
         catch (Exception ex) when (IsUnreadableFile(ex))
         {
@@ -47,7 +47,7 @@ internal static class XlsxConverter
 
     // The only code that touches the file. A missing workbook part is a broken
     // file, not a null for the writer to check.
-    private static XlsxContent Load(Stream stream, CancellationToken ct)
+    private static XlsxContent Load(Stream stream, int maxCharacters, CancellationToken ct)
     {
         stream.Position = 0;
 
@@ -65,7 +65,7 @@ internal static class XlsxConverter
             styles,
             IsDate1904(workbook));
 
-        return new XlsxContent(XlsxSheetReader.ReadVisibleSheets(workbook, workbookPart, parts, cellValues, ct), cellValues);
+        return new XlsxContent(XlsxSheetReader.ReadVisibleSheets(workbook, workbookPart, parts, cellValues, maxCharacters, ct), cellValues);
     }
 
     private static bool IsDate1904(Workbook workbook) => workbook.WorkbookProperties?.Date1904 is { HasValue: true, Value: true };

@@ -11,6 +11,7 @@ internal static class XlsxSheetWriter
     private const string SheetHeadingMarker = "## ";
     private const string TableHeadingMarker = "### ";
     private const char HeadingClosingMarker = '#';
+    private const string HardLineBreak = "  \n";
 
     // Returns how many non-whitespace characters of cell text it wrote, to
     // compare with XlsxTextCount.
@@ -29,7 +30,7 @@ internal static class XlsxSheetWriter
 
     private static int WriteSheet(XlsxSheet sheet, XlsxCellValues cellValues, XlsxDropdownNotes dropdownNotes, MarkdownOutput output, CancellationToken ct)
     {
-        var cells = XlsxGrid.Read(sheet, cellValues, ct);
+        var cells = XlsxGrid.Read(sheet, cellValues, output.MaxCharacters, ct);
         if (cells.Count == 0)
         {
             return 0;
@@ -78,9 +79,10 @@ internal static class XlsxSheetWriter
     // The cell's Markdown is inline, so a line that starts like a block, such
     // as "# ", is escaped. Lines are trimmed, since four leading spaces would
     // make a code block, and blank lines dropped, since they would end the
-    // paragraph.
+    // paragraph. A line break is a hard one, since a plain newline in a
+    // paragraph is a space.
     private static string ParagraphText(string markdown) => string.Join(
-        "\n",
+        HardLineBreak,
         markdown
             .Split('\n')
             .Where(line => !string.IsNullOrWhiteSpace(line))

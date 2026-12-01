@@ -44,6 +44,12 @@ internal static class XlsxDateFormats
         [47] = TimeWithSecondsPattern,
     };
 
+    // The pattern's time part, for a time-only serial (XlsxSerialDate.IsTimeOnly),
+    // or null when the pattern has none.
+    public static string? TimePartOf(string pattern) => pattern.StartsWith(DatePattern, StringComparison.Ordinal)
+        ? pattern.Length > DatePattern.Length ? pattern[(DatePattern.Length + 1)..] : null
+        : pattern;
+
     // The date pattern of each cell style (cellXfs), by its index, or null
     // for a style that isn't a date.
     public static List<string?> PatternsByStyle(Stylesheet? stylesheet)

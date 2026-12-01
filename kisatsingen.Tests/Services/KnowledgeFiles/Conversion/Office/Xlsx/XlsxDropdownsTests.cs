@@ -17,7 +17,7 @@ public sealed class XlsxDropdownsTests
         var markdown = ToMarkdown(xlsx);
 
         Assert.Equal(
-            "## Ark1\n\n| Valgt moped | Suzuki TSX[^valg1] |\n| --- | --- |\n\n[^valg1]: Valg i nedtrekkslisten: Suzuki TSX, Aprilia, Scooter",
+            "## Ark1\n\n| Valgt moped | Suzuki TSX[^valg1] |\n| --- | --- |\n\n[^valg1]: Valg i nedtrekkslisten: \"Suzuki TSX\", \"Aprilia\", \"Scooter\"",
             markdown);
     }
 
@@ -32,7 +32,7 @@ public sealed class XlsxDropdownsTests
         var markdown = ToMarkdown(xlsx);
 
         Assert.Equal(
-            "## Ark1\n\n| Valgt moped | Suzuki TSX[^valg1] |\n| --- | --- |\n\n[^valg1]: Valg i nedtrekkslisten: Suzuki TSX, Aprilia, Scooter",
+            "## Ark1\n\n| Valgt moped | Suzuki TSX[^valg1] |\n| --- | --- |\n\n[^valg1]: Valg i nedtrekkslisten: \"Suzuki TSX\", \"Aprilia\", \"Scooter\"",
             markdown);
     }
 
@@ -44,7 +44,7 @@ public sealed class XlsxDropdownsTests
 
         var markdown = ToMarkdown(xlsx);
 
-        Assert.EndsWith("[^valg1]: Valg i nedtrekkslisten: Aprilia, Scooter", markdown);
+        Assert.EndsWith("[^valg1]: Valg i nedtrekkslisten: \"Aprilia\", \"Scooter\"", markdown);
     }
 
     [Fact]
@@ -59,7 +59,7 @@ public sealed class XlsxDropdownsTests
 
         var markdown = ToMarkdown(xlsx);
 
-        Assert.EndsWith("[^valg1]: Valg i nedtrekkslisten: Aprilia, Scooter", markdown);
+        Assert.EndsWith("[^valg1]: Valg i nedtrekkslisten: \"Aprilia\", \"Scooter\"", markdown);
     }
 
     [Fact]
@@ -71,7 +71,7 @@ public sealed class XlsxDropdownsTests
         var markdown = ToMarkdown(xlsx);
 
         Assert.Equal(
-            "## Ark1\n\n| Oppgave | Status |\n| --- | --- |\n| Kjøpe | Ferdig[^valg1] |\n| Selge | Pågår[^valg1] |\n\n[^valg1]: Valg i nedtrekkslisten: Pågår, Ferdig",
+            "## Ark1\n\n| Oppgave | Status |\n| --- | --- |\n| Kjøpe | Ferdig[^valg1] |\n| Selge | Pågår[^valg1] |\n\n[^valg1]: Valg i nedtrekkslisten: \"Pågår\", \"Ferdig\"",
             markdown);
     }
 
@@ -86,7 +86,7 @@ public sealed class XlsxDropdownsTests
         var markdown = ToMarkdown(xlsx);
 
         Assert.Equal(
-            "## Ark1\n\nJa[^valg1]\n\n[^valg1]: Valg i nedtrekkslisten: Ja, Nei\n\n## Ark2\n\nRød[^valg2]\n\n[^valg2]: Valg i nedtrekkslisten: Rød, Blå",
+            "## Ark1\n\nJa[^valg1]\n\n[^valg1]: Valg i nedtrekkslisten: \"Ja\", \"Nei\"\n\n## Ark2\n\nRød[^valg2]\n\n[^valg2]: Valg i nedtrekkslisten: \"Rød\", \"Blå\"",
             markdown);
     }
 
@@ -107,7 +107,43 @@ public sealed class XlsxDropdownsTests
 
         var markdown = ToMarkdown(xlsx);
 
-        Assert.EndsWith(@"[^valg1]: Valg i nedtrekkslisten: \*Ny\*, \[Gammel\]", markdown);
+        Assert.EndsWith(@"[^valg1]: Valg i nedtrekkslisten: ""\*Ny\*"", ""\[Gammel\]""", markdown);
+    }
+
+    [Fact]
+    public void Each_option_is_quoted_so_a_comma_in_one_does_not_split_it()
+    {
+        var rows = ChoiceRows + TextRow(3, "Vestfold, Telemark") + TextRow(4, "Oslo");
+        var xlsx = WithSheets(new TestSheet("Ark1", rows, DataValidationsXml: ListValidation("B1", "$A$3:$A$4")));
+
+        var markdown = ToMarkdown(xlsx);
+
+        Assert.EndsWith("[^valg1]: Valg i nedtrekkslisten: \"Vestfold, Telemark\", \"Oslo\"", markdown);
+    }
+
+    [Fact]
+    public void A_quote_in_an_option_is_escaped_so_it_does_not_end_the_option()
+    {
+        var rows = ChoiceRows + TextRow(3, "Sa \"ja\"");
+        var xlsx = WithSheets(new TestSheet("Ark1", rows, DataValidationsXml: ListValidation("B1", "$A$3:$A$3")));
+
+        var markdown = ToMarkdown(xlsx);
+
+        Assert.EndsWith(@"[^valg1]: Valg i nedtrekkslisten: ""Sa \""ja\""""", markdown);
+    }
+
+    // Reading a sheet of options whole could fill memory, so one past the limit gives no options.
+    [Fact]
+    public void A_sheet_of_options_with_more_text_than_the_limit_gives_no_footnote()
+    {
+        var optionRows = string.Concat(Enumerable.Range(1, 5).Select(row => TextRow(row, new string('x', 100))));
+        var xlsx = WithSheets(
+            new TestSheet("Ark1", ChoiceRows, ExtensionsXml: ListValidationExtension("B1", "Valg!A1:A5")),
+            new TestSheet("Valg", optionRows, "hidden"));
+
+        var result = Convert(xlsx, maxCharacters: 200);
+
+        Assert.Equal("## Ark1\n\n| Valgt moped | Suzuki TSX |\n| --- | --- |", result.Markdown);
     }
 
     [Fact]
@@ -120,6 +156,6 @@ public sealed class XlsxDropdownsTests
 
         var markdown = ToMarkdown(xlsx);
 
-        Assert.EndsWith($"v{XlsxDropdownReader.MaxOptions}, …", markdown);
+        Assert.EndsWith($"\"v{XlsxDropdownReader.MaxOptions}\", …", markdown);
     }
 }

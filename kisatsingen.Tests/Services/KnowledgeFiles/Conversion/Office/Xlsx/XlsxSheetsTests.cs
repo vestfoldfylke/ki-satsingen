@@ -152,13 +152,23 @@ public sealed class XlsxSheetsTests
     }
 
     [Fact]
+    public void A_line_break_in_a_lone_cell_stays_a_line_break()
+    {
+        var xlsx = WithSheetData(TextRow(1, "Adresse:\nStorgata 1\n3126 Tønsberg"));
+
+        var markdown = ToMarkdown(xlsx);
+
+        Assert.Equal("## Ark1\n\nAdresse:  \nStorgata 1  \n3126 Tønsberg", markdown);
+    }
+
+    [Fact]
     public void A_lone_cell_that_looks_like_a_markdown_block_stays_text()
     {
         var xlsx = WithSheetData(TextRow(1, "# ikke overskrift\n- ikke liste"));
 
         var markdown = ToMarkdown(xlsx);
 
-        Assert.Equal("## Ark1\n\n\\# ikke overskrift\n\\- ikke liste", markdown);
+        Assert.Equal("## Ark1\n\n\\# ikke overskrift  \n\\- ikke liste", markdown);
     }
 
     [Fact]

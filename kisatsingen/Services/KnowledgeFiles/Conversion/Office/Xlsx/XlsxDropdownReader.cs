@@ -16,12 +16,16 @@ namespace kisatsingen.Services.KnowledgeFiles.Conversion.Office.Xlsx;
 // Options on another sheet are read even when that sheet is hidden: a hidden
 // sheet of option lists is a common way to build a form, and the options are
 // what the dropdown shows. The sheet itself is still not written.
+//
+// A sheet of options with more Markdown than maxCharacters has no options
+// read, so its dropdowns get no footnote; reading it whole could fill memory.
 internal sealed class XlsxDropdownReader(
     Workbook workbook,
     WorkbookPart workbookPart,
     CheckedParts parts,
     XlsxCellValues cellValues,
     IReadOnlyDictionary<string, SheetData> loadedSheets,
+    int maxCharacters,
     CancellationToken ct)
 {
     // A list longer than this is cut, so one long list can't fill the token budget.
@@ -118,12 +122,22 @@ internal sealed class XlsxDropdownReader(
             return cached;
         }
 
-        var cells = SheetDataOf(sheetName) is { } data
-            ? XlsxGrid.Read(new XlsxSheet(sheetName, data, [], [], [], []), cellValues, ct)
-            : [];
+        var cells = SheetDataOf(sheetName) is { } data ? ReadCells(sheetName, data) : [];
 
         _cellsBySheet[sheetName] = cells;
         return cells;
+    }
+
+    private List<XlsxCell> ReadCells(string sheetName, SheetData data)
+    {
+        try
+        {
+            return XlsxGrid.Read(new XlsxSheet(sheetName, data, [], [], [], []), cellValues, maxCharacters, ct);
+        }
+        catch (MarkdownTooLongException)
+        {
+            return [];
+        }
     }
 
     // A sheet already loaded for writing is reused, so its part isn't loaded

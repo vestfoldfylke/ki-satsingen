@@ -2,7 +2,8 @@ namespace kisatsingen.Services.KnowledgeFiles.Conversion.Office.Xlsx;
 
 // Writes dropdowns as GFM footnotes: a cell with a dropdown gets a reference,
 // "Suzuki TSX[^valg1]", and its options are written once after its sheet,
-// "[^valg1]: Valg i nedtrekkslisten: Suzuki TSX, Aprilia, Scooter". A column
+// "[^valg1]: Valg i nedtrekkslisten: "Suzuki TSX", "Aprilia", "Scooter"". Each
+// option is quoted, since an option can have a comma in it. A column
 // with the same dropdown on every row repeats only the reference, not the list.
 //
 // Labels are numbered across the workbook, in the order first referenced,
@@ -13,6 +14,8 @@ internal sealed class XlsxDropdownNotes
     private const string OptionsIntro = "Valg i nedtrekkslisten: ";
     private const string OptionSeparator = ", ";
     private const string CutMarker = "…";
+    private const string Quote = "\"";
+    private const string EscapedQuote = "\\\"";
 
     private readonly Dictionary<XlsxDropdown, int> _numbers = new(ReferenceEqualityComparer.Instance);
     private readonly List<(int Number, XlsxDropdown Dropdown)> _unwritten = [];
@@ -50,9 +53,13 @@ internal sealed class XlsxDropdownNotes
 
     private static string LabelOf(int number) => $"[^{LabelPrefix}{number}]";
 
+    // A quote in the option is escaped, so it can't end the option early.
+    private static string QuotedOption(string option) =>
+        $"{Quote}{MarkdownEscape.Inline(option).Replace(Quote, EscapedQuote)}{Quote}";
+
     private static string OptionsText(XlsxDropdown dropdown)
     {
-        var options = string.Join(OptionSeparator, dropdown.ShownOptions.Select(MarkdownEscape.Inline));
+        var options = string.Join(OptionSeparator, dropdown.ShownOptions.Select(QuotedOption));
         return dropdown.IsCut
             ? $"{options}{OptionSeparator}{CutMarker}"
             : options;

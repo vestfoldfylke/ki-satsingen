@@ -129,4 +129,4 @@ Første kolonne og 2 tabeller som har tabell format, og 1 uten tabell format
 | Valgt moped | Suzuki TSX[^valg1] |
 | --- | --- |
 
-[^valg1]: Valg i nedtrekkslisten: Suzuki TSX, Aprilia, Scooter
+[^valg1]: Valg i nedtrekkslisten: "Suzuki TSX", "Aprilia", "Scooter"

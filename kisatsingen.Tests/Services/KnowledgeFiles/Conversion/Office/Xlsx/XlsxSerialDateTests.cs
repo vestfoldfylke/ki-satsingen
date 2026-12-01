@@ -51,6 +51,34 @@ public sealed class XlsxSerialDateTests
     }
 
     [Fact]
+    public void A_time_on_the_last_day_that_rounds_up_to_midnight_gives_no_date()
+    {
+        var date = XlsxSerialDate.ToDateTime(2958465.999999, isDate1904: false);
+
+        Assert.Null(date);
+    }
+
+    [Fact]
+    public void A_time_on_the_last_day_that_rounds_up_to_midnight_in_the_1904_date_system_gives_no_date()
+    {
+        var date = XlsxSerialDate.ToDateTime(2957003.999999, isDate1904: true);
+
+        Assert.Null(date);
+    }
+
+    [Theory]
+    [InlineData(0, false, true)]
+    [InlineData(0.75, false, true)]
+    [InlineData(1, false, false)]
+    [InlineData(0.75, true, false)]
+    public void Only_a_serial_below_1_in_the_1900_date_system_is_only_a_time(double serial, bool isDate1904, bool expected)
+    {
+        var isTimeOnly = XlsxSerialDate.IsTimeOnly(serial, isDate1904);
+
+        Assert.Equal(expected, isTimeOnly);
+    }
+
+    [Fact]
     public void A_serial_past_year_9999_in_the_1904_date_system_gives_no_date()
     {
         var date = XlsxSerialDate.ToDateTime(2957004, isDate1904: true);

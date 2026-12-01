@@ -23,6 +23,7 @@ internal static class XlsxSerialDate
 
     // Rounded to the second, as Excel shows it. Null for a serial no date
     // has: below zero, past year 9999, or the 1900 system's fictional leap day.
+    // A time-only serial (IsTimeOnly) gives its time on 1899-12-31.
     public static DateTime? ToDateTime(double serial, bool isDate1904)
     {
         var endSerial = isDate1904 ? EndSerial1904 : EndSerial1900;
@@ -40,8 +41,17 @@ internal static class XlsxSerialDate
         var epoch = isDate1904
             ? Epoch1904
             : days < FictionalLeapDaySerial ? Epoch1900 : Epoch1900AfterLeapDay;
+        var date = epoch.AddDays(days);
         var seconds = Math.Round((serial - days) * SecondsPerDay);
 
-        return epoch.AddDays(days).AddSeconds(seconds);
+        // The last day's final second can round up to midnight of year 10000.
+        return seconds > (DateTime.MaxValue - date).TotalSeconds
+            ? null
+            : date.AddSeconds(seconds);
     }
+
+    // The 1900 system's day 0 is 1900-01-00, which Excel shows but no
+    // calendar has, so a serial below 1 is only a time. The 1904 system's day 0
+    // is 1 January 1904.
+    public static bool IsTimeOnly(double serial, bool isDate1904) => !isDate1904 && serial is >= 0 and < 1;
 }

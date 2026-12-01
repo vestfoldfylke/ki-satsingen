@@ -80,6 +80,30 @@ public sealed class XlsxLinksAndMergedCellsTests
         Assert.Equal("## Ark1\n\n| Tittel over to kolonner |  |  |\n| --- | --- | --- |\n| a |  | c |", markdown);
     }
 
+    // openpyxl and Google Sheets exports can keep a value in a merged range's
+    // other cells; Excel hides it.
+    [Fact]
+    public void A_value_hidden_inside_a_merged_range_is_left_out()
+    {
+        var rows = Row(1, TextCell("A1", "Tittel"), TextCell("B1", "skjult"), TextCell("D1", "d")) + TextRow(2, "a", "b", "c", "d");
+        var xlsx = WithSheets(new TestSheet("Ark1", rows, MergedRanges: ["A1:C1"]));
+
+        var markdown = ToMarkdown(xlsx);
+
+        Assert.Equal("## Ark1\n\n| Tittel |  |  | d |\n| --- | --- | --- | --- |\n| a | b | c | d |", markdown);
+    }
+
+    [Fact]
+    public void A_value_hidden_in_a_lower_row_of_a_merged_range_is_left_out()
+    {
+        var rows = TextRow(1, "Gruppe", "Navn") + TextRow(2, "Felles", "a") + TextRow(3, "skjult", "b");
+        var xlsx = WithSheets(new TestSheet("Ark1", rows, MergedRanges: ["A2:A3"]));
+
+        var markdown = ToMarkdown(xlsx);
+
+        Assert.EndsWith("| Felles | a |\n|  | b |", markdown);
+    }
+
     // Markdown can't merge rows; the text stays in the range's first row.
     [Fact]
     public void A_cell_merged_down_rows_stays_in_its_first_row()
