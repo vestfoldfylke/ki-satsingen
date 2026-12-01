@@ -40,7 +40,7 @@ internal static class XlsxSheetWriter
 
         foreach (var block in XlsxBlocks.Of(cells, sheet.Tables, ct))
         {
-            var referenced = block with { Cells = [.. block.Cells.Select(cell => dropdownNotes.Referenced(cell, sheet.Dropdowns))] };
+            var referenced = block with { Cells = [.. block.Cells.Select(cell => dropdownNotes.AddFootnoteReference(cell, sheet.Dropdowns))] };
             WriteBlock(referenced, output, ct);
         }
 
