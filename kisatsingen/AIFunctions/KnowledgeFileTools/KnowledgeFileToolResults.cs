@@ -29,6 +29,7 @@ internal static class KnowledgeFileToolResults
         int LineCount,
         string? OriginNote,
         string? Continuation,
+        string? CsvHeader,
         string ContentNotice,
         string Content);
 

@@ -2,8 +2,11 @@ using kisatsingen.Services.Attachments;
 
 namespace kisatsingen.Services.KnowledgeFiles.Conversion;
 
-// Plain text and Markdown share this: plain text is valid Markdown for our
-// purposes, so both are the decoded text, used as it is.
+// Plain text, Markdown and CSV share this: plain text is valid Markdown for
+// our purposes, so all are the decoded text, used as it is. CSV is kept as
+// written rather than turned into a table: its delimiter, quoting and header
+// row are guesses, and the model reads the raw rows as well as a table. The
+// one change is that each CSV record is kept on one line (CsvRecordLines).
 public sealed class TextDocumentConverter : IDocumentConverter
 {
     // UTF-8 spends at most four bytes on a character, so a file's byte count
@@ -11,7 +14,7 @@ public sealed class TextDocumentConverter : IDocumentConverter
     private const int MaxBytesPerCharacter = 4;
 
     public IReadOnlyList<string> ContentTypes { get; } =
-        [AttachmentContentTypes.PlainText.ContentType, AttachmentContentTypes.Markdown.ContentType];
+        [AttachmentContentTypes.PlainText.ContentType, AttachmentContentTypes.Markdown.ContentType, AttachmentContentTypes.Csv.ContentType];
 
     public bool IsRemote => false;
 
@@ -28,11 +31,16 @@ public sealed class TextDocumentConverter : IDocumentConverter
 
         return TextDecoder.Decode(bytes) switch
         {
-            TextDecodeResult.Decoded decoded => new ConversionResult.Converted(decoded.Text, ContentOrigin.TextFile, PageCount: null),
+            TextDecodeResult.Decoded decoded => new ConversionResult.Converted(ShapeText(decoded.Text, request.ContentType), ContentOrigin.TextFile, PageCount: null),
             TextDecodeResult.Rejected rejected => new ConversionResult.Rejected(rejected.Reason),
             var other => throw new InvalidOperationException($"TextDocumentConverter has no rule for {other.GetType().Name}.")
         };
     }
+
+    private static string ShapeText(string text, string contentType) =>
+        string.Equals(contentType, AttachmentContentTypes.Csv.ContentType, StringComparison.OrdinalIgnoreCase)
+            ? CsvRecordLines.JoinQuotedLineBreaks(text)
+            : text;
 
     private static long FewestTokens(long byteCount) =>
         TokenEstimate.FromCharacters(byteCount / MaxBytesPerCharacter);

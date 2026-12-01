@@ -29,6 +29,11 @@ internal static class KnowledgeFileToolTexts
     public static string ReadTooLarge(int estimatedTokens) =>
         $"Filen er på omtrent {estimatedTokens} tokens og får ikke plass i én lesing. Bruk get_outline for å finne delen spørsmålet gjelder, og les den med read_file med startLine og endLine.";
 
+    // A CSV has no headings or Markdown tables, so get_outline finds nothing
+    // to point to; the way forward is reading it in ranges.
+    public static string ReadTooLargeCsv(int estimatedTokens) =>
+        $"Filen er på omtrent {estimatedTokens} tokens og får ikke plass i én lesing. Les den i deler med read_file med startLine og endLine, fra linje 1. Hver lesing som ikke starter på linje 1 har med linje 1, som oftest kolonnenavnene, i csvHeader.";
+
     public static string OutlineContinuation(int shownCount, int nextLine, int endLine, int depth) =>
         $"Oversikten viser bare de {shownCount} første oppføringene. Fortsett med get_outline med startLine {nextLine}, endLine {endLine} og depth {depth}, eller bruk lavere depth.";
 

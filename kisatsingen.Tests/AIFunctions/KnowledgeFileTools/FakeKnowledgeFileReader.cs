@@ -7,14 +7,14 @@ namespace kisatsingen.Tests.AIFunctions.KnowledgeFileTools;
 
 // One chat file, readable only through the scope it was given, so the contract
 // tests need no database.
-internal sealed class FakeKnowledgeFileReader(KnowledgeFileScope scope, Guid fileId, string markdown, ContentOrigin? origin = ContentOrigin.TextFile, int estimatedTokenCount = 1) : IKnowledgeFileReader
+internal sealed class FakeKnowledgeFileReader(KnowledgeFileScope scope, Guid fileId, string markdown, ContentOrigin? origin = ContentOrigin.TextFile, int estimatedTokenCount = 1, string fileName = "notat.md", string contentType = "text/markdown") : IKnowledgeFileReader
 {
     private static readonly DateTimeOffset SavedAt = new(2026, 9, 30, 12, 0, 0, TimeSpan.Zero);
 
     private KnowledgeFileMetadata Metadata => new(
         fileId,
-        "notat.md",
-        "text/markdown",
+        fileName,
+        contentType,
         SizeBytes: 100,
         Sha256: new string('a', 64),
         Summary: "Utdrag.",

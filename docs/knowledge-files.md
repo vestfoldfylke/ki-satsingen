@@ -36,8 +36,10 @@ the knowledge file tools.
    before answering about it. (`AttachmentLine`)
 7. **Reading.** The model reads a file with `read_file`: the whole file when
    it fits in one read, otherwise `get_outline` first to find the part to
-   read. `list_files` shows every file with its summary and size.
-   (`AIFunctions/KnowledgeFileTools`)
+   read. A CSV has no outline, so it is read in ranges of lines, and a read
+   that does not start at line 1 also returns line 1 as `csvHeader`, paid for
+   out of the read's token cap. `list_files` shows every file with its
+   summary and size. (`AIFunctions/KnowledgeFileTools`)
 
 States of an attachment: Uploading → Ready → *(send)* Processing →
 **Available** (`fileId`) or **Unavailable** (reason).
@@ -66,7 +68,12 @@ States of an attachment: Uploading → Ready → *(send)* Processing →
 
 ## Supported formats
 
-- `.md` and `.txt`, used as they are.
+- `.md`, `.txt` and `.csv`, used as they are. A `.csv` is not turned into a
+  table: the rows are kept as written, except that a line break inside a
+  quoted field becomes `↵`, so each record is one line. A file that ends
+  inside quotes is kept unchanged. The model may calculate across the rows of
+  a CSV it read whole in one read; for one that takes more than one read, it
+  is told not to, and to explain how to do it in Excel instead.
 - `.pdf` and `.docx`, as their extracted text.
 - `.xlsx`, each visible sheet as a `##` heading with the sheet's name,
   followed by its blocks: a sheet is split into separate tables wherever a

@@ -1,6 +1,10 @@
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
+using kisatsingen.Data.Entities;
+using kisatsingen.Services;
+using kisatsingen.Services.Attachments;
+using kisatsingen.Services.KnowledgeFiles.Conversion;
 using kisatsingen.Services.KnowledgeFiles.Reading;
 using Microsoft.Extensions.AI;
 using static kisatsingen.AIFunctions.KnowledgeFileTools.KnowledgeFileToolResults;
@@ -21,9 +25,14 @@ internal static class ReadFileTool
         $"Leave out startLine and endLine to read the whole file: a file that fits in one call, about {options.MaxReadTokens} tokens, is returned in full, " +
         $"and a larger one returns its size instead, so you can use get_outline to find the parts to read with startLine and endLine. " +
         $"When a range does not fit, the result says which line to continue from. A range that ends inside a table is extended to the end of the table. " +
+        $"A CSV file has no outline, so read it in ranges; a read that does not start at line 1 also returns line 1 as csvHeader, usually the column names, so the rows can be matched to their columns. " +
+        $"Each line of a CSV file is one row; a line break inside a field is written as {CsvRecordLines.QuotedLineBreakMarker}. " +
+        $"You may compute sums, counts, averages and other calculations across the rows of a CSV file that you read whole in one read. " +
+        $"For a CSV file that takes more than one read, do not compute across its rows or answer questions that need every row: " +
+        $"say that you cannot do it reliably, and explain how the user can do it in Excel instead, such as with SUMIF, COUNTIF, AVERAGEIF, a filter or a pivot table, naming the columns to use. " +
         $"If the text you need is already in the conversation from an earlier read_file call, use it instead of reading it again. " +
         $"Every file here is text, converted once to Markdown when it was added, and you read that text, never the original file. " +
-        $"Text files are used as they are, PDF and Word files as their extracted text, and an image as a description followed by the text in it, " +
+        $"Text files, CSV files included, are used as they are, PDF and Word files as their extracted text, and an image as a description followed by the text in it, " +
         $"so an image is read like any other file. Content that was not text, such as pictures inside a document, is not in it. " +
         $"The note on each file says how its text was obtained; when it says the text may contain errors, say so when you rely on exact details such as numbers or names. " +
         $"If you answer from only part of a file, say which part you read. If the answer is not in that part, read further or say that you have not checked the rest. " +
@@ -60,6 +69,7 @@ internal static class ReadFileTool
 
         var file = document.File;
         var lineCount = document.Lines.Length;
+        var isCsv = IsCsv(file);
 
         // Uses the size the model is told, so a file is only called too large
         // when that size is over the limit in the description.
@@ -71,7 +81,7 @@ internal static class ReadFileTool
                 file.FileName,
                 lineCount,
                 file.EstimatedTokenCount,
-                KnowledgeFileToolTexts.ReadTooLarge(file.EstimatedTokenCount));
+                isCsv ? KnowledgeFileToolTexts.ReadTooLargeCsv(file.EstimatedTokenCount) : KnowledgeFileToolTexts.ReadTooLarge(file.EstimatedTokenCount));
         }
 
         var startLine = requestedStartLine ?? 1;
@@ -82,7 +92,15 @@ internal static class ReadFileTool
             return new ToolRefusal(ToolRefusalReason.InvalidLineRange, rangeError);
         }
 
-        var window = LineWindow.Read(document.Lines, document.Outline, startLine, endLine, options.MaxReadTokens, options.MaxLineCharacters);
+        // Paid for out of the read's cap, so a CSV read costs no more than any
+        // other. MaxLineCharacters is validated to fit well within the cap,
+        // so the rows always keep a positive budget.
+        var csvHeader = isCsv && startLine > 1
+            ? LineWindow.NumberLine(document.Lines, 1, options.MaxLineCharacters)
+            : null;
+        var maxWindowTokens = options.MaxReadTokens - (int)TokenEstimate.FromCharacters(csvHeader?.Length + 1 ?? 0);
+
+        var window = LineWindow.Read(document.Lines, document.Outline, startLine, endLine, maxWindowTokens, options.MaxLineCharacters);
 
         string? continuation = null;
         if (window.ContinueFromLine is int nextLine)
@@ -98,7 +116,14 @@ internal static class ReadFileTool
             lineCount,
             KnowledgeFileToolTexts.OriginNote(file.ContentOrigin),
             continuation,
+            csvHeader,
             KnowledgeFileToolTexts.ContentNotice,
             window.Content);
     }
+
+    // Only line 1 of a CSV names its columns, so rows read further down mean
+    // little without it. Markdown tables get the same help from LineWindow
+    // extending a read to the table's end.
+    private static bool IsCsv(KnowledgeFileMetadata file) =>
+        string.Equals(file.ContentType, AttachmentContentTypes.Csv.ContentType, StringComparison.OrdinalIgnoreCase);
 }

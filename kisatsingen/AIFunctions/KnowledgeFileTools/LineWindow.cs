@@ -21,7 +21,7 @@ internal static class LineWindow
 
         for (var lineNumber = startLine; lineNumber <= rangeEnd; lineNumber++)
         {
-            var numbered = $"{lineNumber}\t{TruncateLongLine(lines[lineNumber - 1], maxLineCharacters)}";
+            var numbered = NumberLine(lines, lineNumber, maxLineCharacters);
 
             // The first line is always returned, so every call makes progress;
             // the line cap keeps it far below the token cap.
@@ -44,6 +44,10 @@ internal static class LineWindow
 
         return new LineWindowResult(startLine, lastRead, string.Join('\n', numberedLines), continueFromLine, rangeEnd);
     }
+
+    // One line as Content shows it: numbered, and cut if it is too long.
+    public static string NumberLine(string[] lines, int lineNumber, int maxLineCharacters) =>
+        $"{lineNumber}\t{TruncateLongLine(lines[lineNumber - 1], maxLineCharacters)}";
 
     // A read that stops mid-table leaves rows without the header that names
     // their columns, so it runs on to the table's end; the token cap still

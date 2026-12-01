@@ -17,7 +17,7 @@ namespace kisatsingen.Services.KnowledgeFiles.Conversion;
 // the stored rows if that matters.
 public enum ContentOrigin
 {
-    // The upload was a text file (.txt, .md), used as it is: exact.
+    // The upload was a text file (.txt, .md, .csv), used as it is: exact.
     TextFile,
 
     // The upload was a PDF file (*.pdf), whose content has been converted to Markdown.

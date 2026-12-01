@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using kisatsingen.AIFunctions;
 using kisatsingen.AIFunctions.KnowledgeFileTools;
+using kisatsingen.Services.Attachments;
 using kisatsingen.Services.KnowledgeFiles.Conversion;
 using kisatsingen.Services.KnowledgeFiles.Reading;
 using Microsoft.Extensions.AI;
@@ -169,6 +170,60 @@ public sealed class KnowledgeFileToolContractTests
         Assert.Equal(
             $$"""{"fileId":"11111111-1111-1111-1111-111111111111","fileName":"notat.md","lineCount":3,"estimatedTokens":9000,"continuation":"{{KnowledgeFileToolTexts.ReadTooLarge(9_000)}}"}""",
             result);
+    }
+
+    private const string Csv = "Navn;Alder\nKari;42\nOla;7";
+
+    private static async Task<string> ReadCsvAsync(AIFunctionArguments arguments, int maxReadTokens = 8_000, int estimatedTokenCount = 1)
+    {
+        var reader = new FakeKnowledgeFileReader(Scope, FileId, Csv, estimatedTokenCount: estimatedTokenCount, fileName: "data.csv", contentType: AttachmentContentTypes.Csv.ContentType);
+        var tool = new KnowledgeFileToolFactory(reader, new KnowledgeFileToolOptions { MaxReadTokens = maxReadTokens }).Create(Scope).Cast<AIFunction>().Single(tool => tool.Name == "read_file");
+
+        return Assert.IsType<string>(await tool.InvokeAsync(arguments));
+    }
+
+    [Fact]
+    public async Task The_read_file_result_for_a_csv_read_past_its_first_line_is_pinned_with_the_header_line()
+    {
+        var result = await ReadCsvAsync(Arguments(("fileId", FileId.ToString()), ("startLine", 3), ("endLine", 3)));
+
+        Assert.Equal(
+            $$"""{"fileId":"11111111-1111-1111-1111-111111111111","fileName":"data.csv","startLine":3,"endLine":3,"lineCount":3,"csvHeader":"1\tNavn;Alder","contentNotice":"{{KnowledgeFileToolTexts.ContentNotice}}","content":"3\tOla;7"}""",
+            result);
+    }
+
+    [Fact]
+    public async Task A_csv_read_from_its_first_line_has_no_separate_header_line()
+    {
+        var result = await ReadCsvAsync(Arguments(("fileId", FileId.ToString()), ("startLine", 1), ("endLine", 2)));
+
+        Assert.DoesNotContain("csvHeader", result);
+    }
+
+    [Fact]
+    public async Task A_read_past_the_first_line_of_a_file_that_is_not_csv_has_no_header_line()
+    {
+        var result = await InvokeAsync("read_file", Arguments(("fileId", FileId.ToString()), ("startLine", 2), ("endLine", 3)));
+
+        Assert.DoesNotContain("csvHeader", result);
+    }
+
+    // The header is paid for out of the cap: without it both rows would fit.
+    [Fact]
+    public async Task The_header_line_of_a_csv_read_counts_against_the_read_cap()
+    {
+        var result = await ReadCsvAsync(Arguments(("fileId", FileId.ToString()), ("startLine", 2), ("endLine", 3)), maxReadTokens: 7);
+
+        Assert.Contains(KnowledgeFileToolTexts.ReadContinuation(nextLine: 3, endLine: 3), result);
+    }
+
+    // get_outline finds nothing in a CSV, so it would be a dead end to point to.
+    [Fact]
+    public async Task A_csv_too_large_for_one_read_is_answered_with_how_to_read_it_in_ranges()
+    {
+        var result = await ReadCsvAsync(Arguments(("fileId", FileId.ToString())), estimatedTokenCount: 9_000);
+
+        Assert.Contains(KnowledgeFileToolTexts.ReadTooLargeCsv(9_000), result);
     }
 
     // Otherwise a large file could not be read at all.
