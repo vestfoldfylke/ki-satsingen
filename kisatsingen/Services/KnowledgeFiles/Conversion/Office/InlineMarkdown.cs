@@ -3,10 +3,10 @@ using System.Text.RegularExpressions;
 
 namespace kisatsingen.Services.KnowledgeFiles.Conversion.Office;
 
-// Text from a paragraph's runs, with the formatting it has. Text may hold
-// "\n" for a line break. Markdown is written as it is, such as a link or an
-// equation; a paragraph break is a page break, which ends the paragraph and
-// starts a new one.
+// Text from formatted runs (a Word paragraph's, or an Excel cell's), with
+// the formatting it has. Text may hold "\n" for a line break. Markdown is
+// written as it is, such as a link or an equation. A paragraph break ends
+// the paragraph and starts a new one; a Word page break is read as one.
 internal readonly record struct InlinePiece(string Text, RunFormatting Formatting, InlinePieceKind Kind = InlinePieceKind.Text)
 {
     public static readonly InlinePiece ParagraphBreak = new("", default, InlinePieceKind.ParagraphBreak);
