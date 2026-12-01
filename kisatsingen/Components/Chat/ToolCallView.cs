@@ -125,6 +125,8 @@ internal sealed record ToolCallView(ToolCall ToolCall, ToolOutcome Outcome, stri
             // The search ran, so it is titled as done, with the query that found nothing.
             ToolOutcome.Refused when ReadAs<ToolRefusal>(result)?.Reason is ToolRefusalReason.NoSearchResult =>
                 DescribeRefusal($"Søkte {searchedFor} – ingen treff", result),
+            ToolOutcome.Refused when ReadAs<ToolRefusal>(result)?.Reason is ToolRefusalReason.SearchLimitReached =>
+                DescribeRefusal($"Søkte ikke {searchedFor} – maks {WebSearchQuota.MaxSearchWebCallsPerTurn} søk per svar", result),
             ToolOutcome.Refused => DescribeRefusal(couldNotTitle, result),
             ToolOutcome.Failed => DescribeFailure(couldNotTitle),
             _ => throw new UnreachableException()

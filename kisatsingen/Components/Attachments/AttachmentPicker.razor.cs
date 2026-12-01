@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Components.Forms;
 namespace kisatsingen.Components.Attachments;
 
 // Selects files to attach, with the allowed types, the limits and an optional
-// warning beside the button.
+// privacy warning beside the button.
 public sealed partial class AttachmentPicker : ComponentBase
 {
     // Unique per instance, so two pickers can share a page.
@@ -24,16 +24,17 @@ public sealed partial class AttachmentPicker : ComponentBase
     [Parameter]
     public EventCallback<InputFileChangeEventArgs> OnFilesSelected { get; set; }
 
-    // Shown above the button and read with the input; null shows none.
+    // Shown above the button with a link to what may be entered, and read with
+    // the input; null shows none.
     [Parameter]
-    public string? Warning { get; set; }
+    public string? PrivacyWarning { get; set; }
 
     private string WarningId => $"{_idPrefix}-warning";
     private string NameId => $"{_idPrefix}-name";
     private string KindsId => $"{_idPrefix}-kinds";
     private string LimitsId => $"{_idPrefix}-limits";
 
-    private string DescriptionIds => Warning is null
+    private string DescriptionIds => PrivacyWarning is null
         ? $"{KindsId} {LimitsId}"
         : $"{WarningId} {KindsId} {LimitsId}";
 
