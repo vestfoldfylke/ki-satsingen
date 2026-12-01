@@ -35,7 +35,8 @@ internal static class TestXlsx
     public sealed record TestTable(string Name, string Range);
 
     // A link on Reference, such as "B2" or "B2:C3": to Url outside the
-    // workbook, or to Location, a place in it, such as "Ark2!A1".
+    // workbook, or to Location, a place in it, such as "Ark2!A1". With both,
+    // Location is Url's #fragment, as Excel writes it.
     public sealed record TestHyperlink(string Reference, string? Url = null, string? Location = null);
 
     // The feature property bags Excel 365 writes for a workbook with
@@ -102,7 +103,8 @@ internal static class TestXlsx
 
                 var relationshipIdOfLink = $"rIdLink{sheetRelationships.Count + 1}";
                 sheetRelationships.Add(new Relationship(relationshipIdOfLink, RelationshipTypes + "hyperlink", hyperlink.Url, IsExternal: true));
-                hyperlinkElements.Add($"<hyperlink ref=\"{hyperlink.Reference}\" r:id=\"{relationshipIdOfLink}\"/>");
+                var locationAttribute = hyperlink.Location is null ? "" : $" location=\"{hyperlink.Location}\"";
+                hyperlinkElements.Add($"<hyperlink ref=\"{hyperlink.Reference}\" r:id=\"{relationshipIdOfLink}\"{locationAttribute}/>");
             }
 
             sheetRelationships.AddRange(tableRelationships);

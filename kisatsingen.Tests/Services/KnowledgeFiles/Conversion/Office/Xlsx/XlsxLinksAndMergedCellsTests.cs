@@ -29,6 +29,14 @@ public sealed class XlsxLinksAndMergedCellsTests
     }
 
     [Fact]
+    public void A_hyperlink_keeps_the_fragment_excel_stores_apart_from_its_address()
+    {
+        var row = LinkedRow(new TestHyperlink("B2", Url: "https://lovdata.no/lov/2005-06-17-62", Location: "KAPITTEL_3"));
+
+        Assert.Equal("| VG | [Forsiden](https://lovdata.no/lov/2005-06-17-62#KAPITTEL_3) |", row);
+    }
+
+    [Fact]
     public void A_hyperlink_to_a_place_in_the_workbook_leaves_the_text_plain()
     {
         var row = LinkedRow(new TestHyperlink("B2", Location: "Ark2!A1"));
