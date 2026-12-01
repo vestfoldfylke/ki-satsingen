@@ -35,6 +35,14 @@ public sealed class XlsxCancellationTests
     }
 
     [Fact]
+    public void Adding_a_footnote_reference_stops_when_it_is_cancelled()
+    {
+        var cell = new XlsxCell(1, 1, "a", "a");
+
+        Assert.Throws<OperationCanceledException>(() => new XlsxDropdownNotes().AddFootnoteReference(cell, [], Cancelled));
+    }
+
+    [Fact]
     public void Counting_the_sheets_text_stops_when_it_is_cancelled()
     {
         var content = ContentWithRow();

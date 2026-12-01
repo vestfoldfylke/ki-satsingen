@@ -62,12 +62,12 @@ internal static class XlsxGrid
             }
         }
 
-        return WithoutCellsHiddenByMerges(cellsByPosition.Values, sheet.MergedRanges);
+        return WithoutCellsHiddenByMerges(cellsByPosition.Values, sheet.MergedRanges, ct);
     }
 
     // cells are ordered by row, so the ranges are swept down the rows,
     // checking each cell only against the ranges covering its row.
-    private static List<XlsxCell> WithoutCellsHiddenByMerges(IEnumerable<XlsxCell> cells, IReadOnlyList<XlsxRange> mergedRanges)
+    private static List<XlsxCell> WithoutCellsHiddenByMerges(IEnumerable<XlsxCell> cells, IReadOnlyList<XlsxRange> mergedRanges, CancellationToken ct)
     {
         var rangesByFirstRow = mergedRanges.OrderBy(range => range.FirstRow).ToList();
         var activeRanges = new List<XlsxRange>();
@@ -76,6 +76,8 @@ internal static class XlsxGrid
 
         foreach (var cell in cells)
         {
+            ct.ThrowIfCancellationRequested();
+
             activeRanges.RemoveAll(range => range.LastRow < cell.Row);
             while (nextRange < rangesByFirstRow.Count && rangesByFirstRow[nextRange].FirstRow <= cell.Row)
             {
