@@ -249,6 +249,16 @@ public sealed class ToolCallViewTests
     }
 
     [Fact]
+    public void A_search_over_the_limit_names_the_skipped_query_and_the_limit()
+    {
+        var view = Build("search_web", """{"reason":"SearchLimitReached","error":"Grensen er nådd."}""", arguments: SearchArguments);
+
+        Assert.Equal(
+            ("Søkte ikke etter «skoleskyss» på nettet – maks 3 søk per svar", "Svaret bygger på søkene over. Trenger du mer, kan du be KI-en søke igjen i neste melding."),
+            (view.Title, view.UserFriendlyResult));
+    }
+
+    [Fact]
     public void A_picture_list_is_titled_with_how_many_pictures_there_are()
     {
         var view = Build("list_presentation_pictures", """{"pictures":[{"pictureId":"fjord","description":"A fjord"},{"pictureId":"skog","description":"A forest"}]}""", arguments: "{}");
