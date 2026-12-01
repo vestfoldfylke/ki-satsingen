@@ -12,7 +12,7 @@
 
     <hr aria-hidden="true" class="ds-divider"/>
 
-    <section class="about-page-section">
+    <section id="@WhatYouCanUseSectionId" class="about-page-section">
         <h2 class="ds-heading" data-size="md">Dette kan du bruke vfKI til</h2>
         <p class="ds-paragraph">
             Arbeid med åpen og intern informasjon, for eksempel interne utkast, notater og saker som ikke er offentlige ennå.
@@ -102,6 +102,7 @@
 
 @code {
     // Section ids as constants, so links to a section and the section use the same id.
+    public const string WhatYouCanUseSectionId = "dette-kan-du-bruke-vfki-til";
     public const string WhatYouCannotUseSectionId = "dette-kan-du-ikke-bruke-vfki-til";
     public const string WhatHappensToWhatYouWriteSectionId = "dette-skjer-med-det-du-skriver";
 

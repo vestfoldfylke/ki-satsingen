@@ -20,6 +20,7 @@
 
     private string SectionId => Section switch
     {
+        AboutPageSection.WhatYouCanUse => AboutPage.WhatYouCanUseSectionId,
         AboutPageSection.WhatYouCannotUse => AboutPage.WhatYouCannotUseSectionId,
         AboutPageSection.WhatHappensToWhatYouWrite => AboutPage.WhatHappensToWhatYouWriteSectionId,
         _ => throw new ArgumentOutOfRangeException(nameof(Section), Section, $"AboutPageSection {Section} has no section id on AboutPage. Add one there and map it here.")
