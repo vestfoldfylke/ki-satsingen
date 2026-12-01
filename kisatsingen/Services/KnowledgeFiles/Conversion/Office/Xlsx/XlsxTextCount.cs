@@ -2,7 +2,7 @@ using DocumentFormat.OpenXml.Spreadsheet;
 
 namespace kisatsingen.Services.KnowledgeFiles.Conversion.Office.Xlsx;
 
-// How much text the visible sheets' cells hold as stored, for noticing cells a
+// How much text the visible sheets' cells hold, for noticing cells a
 // conversion lost without a sound. Whitespace isn't counted, since the
 // Markdown trims it.
 internal static class XlsxTextCount
@@ -19,7 +19,7 @@ internal static class XlsxTextCount
             {
                 ct.ThrowIfCancellationRequested();
 
-                characters += row.Elements<Cell>().Sum(cell => (long)NonWhitespaceCharacters(content.CellValues.StoredTextOf(cell)));
+                characters += row.Elements<Cell>().Sum(cell => (long)NonWhitespaceCharacters(content.CellValues.SourceTextOf(cell)));
             }
         }
 

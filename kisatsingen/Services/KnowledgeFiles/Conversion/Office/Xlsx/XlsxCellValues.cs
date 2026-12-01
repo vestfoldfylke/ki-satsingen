@@ -60,11 +60,10 @@ internal sealed class XlsxCellValues
         return new XlsxCellContent(string.Concat(pieces.Select(piece => piece.Text)), InlineMarkdown.Write(pieces));
     }
 
-    // What the cell holds before ContentOf reads it, for noticing cells a
-    // conversion lost. A number is counted as written, so the digits Excel
-    // hides, as in 1234.5600000000001, and a time's day fraction don't count
-    // as lost.
-    public string StoredTextOf(Cell cell) => TypeOf(cell) switch
+    // The cell's text, for noticing cells a conversion lost: a number as
+    // written, so the digits Excel hides, as in 1234.5600000000001, and a
+    // time's day fraction don't count as lost; anything else as stored.
+    public string SourceTextOf(Cell cell) => TypeOf(cell) switch
     {
         SharedStringType => StringItemText(SharedStringOf(cell)),
         InlineStringType => StringItemText(cell.InlineString),
