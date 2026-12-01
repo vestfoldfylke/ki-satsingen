@@ -8,6 +8,8 @@ internal static class XlsxCellReference
     // XFD, the last column Excel has.
     private const int MaxColumn = 16_384;
     private const int MaxColumnLetters = 3;
+    // The last row Excel has.
+    private const long MaxRow = 1_048_576;
     private const int LettersInAlphabet = 26;
     private const char RangeSeparator = ':';
 
@@ -57,7 +59,8 @@ internal static class XlsxCellReference
             : null;
     }
 
-    // "A3:C6", or one cell such as "A3". Null when either end isn't a cell.
+    // "A3:C6", one cell such as "A3", or whole columns such as "A:C". Null
+    // when the ends are neither both cells nor both columns.
     public static XlsxRange? RangeOf(string? reference)
     {
         if (reference is null)
@@ -73,8 +76,17 @@ internal static class XlsxCellReference
 
         var first = ends[0];
         var last = ends[^1];
-        if (RowOf(first) is not { } firstRow || ColumnOf(first) is not { } firstColumn ||
-            RowOf(last) is not { } lastRow || ColumnOf(last) is not { } lastColumn)
+        if (ColumnOf(first) is not { } firstColumn || ColumnOf(last) is not { } lastColumn)
+        {
+            return null;
+        }
+
+        if (ends.Length == 2 && IsColumnOnly(first) && IsColumnOnly(last))
+        {
+            return new XlsxRange(1, Math.Min(firstColumn, lastColumn), MaxRow, Math.Max(firstColumn, lastColumn));
+        }
+
+        if (RowOf(first) is not { } firstRow || RowOf(last) is not { } lastRow)
         {
             return null;
         }
@@ -83,6 +95,8 @@ internal static class XlsxCellReference
             Math.Min(firstRow, lastRow), Math.Min(firstColumn, lastColumn),
             Math.Max(firstRow, lastRow), Math.Max(firstColumn, lastColumn));
     }
+
+    private static bool IsColumnOnly(string reference) => reference.All(char.IsAsciiLetter);
 }
 
 // Inclusive, 1-based.

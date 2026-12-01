@@ -77,10 +77,20 @@ public sealed class XlsxCellReferenceTests
         Assert.Equal(new XlsxRange(7, 2, 7, 2), range);
     }
 
+    [Fact]
+    public void Whole_columns_are_a_range_down_every_row()
+    {
+        var range = XlsxCellReference.RangeOf("C:A");
+
+        Assert.Equal(new XlsxRange(1, 1, 1_048_576, 3), range);
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("A1:B2:C3")]
     [InlineData("A1:")]
+    [InlineData("A")]
+    [InlineData("A:B2")]
     [InlineData("Tabell1")]
     public void A_reference_that_is_not_a_range_gives_none(string? reference)
     {
