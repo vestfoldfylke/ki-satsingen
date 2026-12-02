@@ -71,11 +71,6 @@ Chats older than the specified retention given by `Retention` set in **DatabaseC
   "ImageConversion": {
     "MistralApiKey": "kijoij..."
   },
-  // Optional: without it the search_web tool is not offered, and a warning is
-  // logged at startup. Searches run through OpenAI, set in WebSearchModel.
-  "WebSearch": {
-    "OpenAIApiKey": "sk-proj-...."
-  },
   "ConnectionStrings": {
     "DefaultConnection": "Host=localhost;Port=5432;Database=kisatsingen_dev_db;Username=kisatsingen_web_app;Password=kisatsingen_web_app_local_dev_pass;SSL Mode=Prefer;Trust Server Certificate=true",
     "MigrationConnection": "Host=localhost;Port=5432;Database=kisatsingen_dev_db;Username=local_user;Password=local_password;SSL Mode=Prefer;Trust Server Certificate=true"
@@ -83,12 +78,22 @@ Chats older than the specified retention given by `Retention` set in **DatabaseC
   "KnowledgeFile": {
     "MaxEstimatedTokenCount": "500000"
   },
+  // Optional: without it the search_web tool is not offered, and a warning is
+  // logged at startup. Searches run through OpenAI, set in WebSearchModel.
+  "WebSearch": {
+    "OpenAIApiKey": "sk-proj-...."
+  },
   // Optional (default value shown below)
   // "Attachments": {
   //   "MaxFileBytes": 52428800,              // 50 MiB
   //   "MaxPendingFilesPerUser": 10,
   //   "MaxPendingBytesPerUser": 209715200,   // 200 MiB
   //   "MaxPendingBytesPerInstance": 2097152000 // 2000 MiB
+  // },
+  // "UsageQuota": {
+  //   // Per user per month. At a rate of 1m in ModelQuotaRates, the default
+  //   // 10 000 000 is 10M tokens; at 0.1m, 100M tokens.
+  //   "DefaultLimitQuotaUnits": 10000000
   // },
   // "KnowledgeFilePipeline": {
   //   "MaxConcurrentLocalConversions": 2,    // default: the number of CPU cores

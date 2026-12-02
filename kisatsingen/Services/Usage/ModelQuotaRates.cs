@@ -4,10 +4,22 @@ namespace kisatsingen.Services.Usage;
 // model, and fees once per search tool. Which rates a use gets is still chosen
 // where its model is defined.
 //
-// Token rates are the provider's list price in USD per million tokens, so a
-// quota unit is a millionth of a dollar at list price. Set once, not kept
-// current: stored quota units keep the rates of their time, so a changed rate
-// makes new spend count differently from stored spend and from the limit.
+// A quota unit is a millionth of a dollar at the list price a model had when
+// its rates were set here. That defines the unit; how close it is to today's
+// prices is not kept up.
+//
+// Setting a model's rates:
+// - A provider's model: copy the price page's USD per million tokens straight
+//   in, with no conversion. "$0.125 / 1M input tokens" is an input rate of
+//   0.125m, since a quota unit is a millionth of a dollar.
+// - A model without a list price (self-hosted): we choose the rates, relative
+//   to the other models. A decision about the quota, not a price.
+//
+// NOT A PRICE LIST. Updated when asked, not maintained: nobody updates these
+// when prices change, nor checks them against invoices. Real costs are in the
+// providers' dashboards. Stored quota units keep the rates of their time, so
+// changing a rate makes new spend count differently from stored spend and
+// from the limit: change one only as a deliberate decision about the quota.
 internal static class ModelQuotaRates
 {
     // The search tool's own fee in USD per search × 1 000 000, billed on top of
