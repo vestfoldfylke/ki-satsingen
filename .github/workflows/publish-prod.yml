@@ -23,3 +23,4 @@ jobs:
     secrets:
       azure_publishprofile: ${{ secrets.PROD_AZURE_FUNCTIONAPP_PUBLISH_PROFILE }}
       db_connection_string: ${{ secrets.PROD_DB_CONNECTION_STRING }}
+      db_root_certificate: ${{ secrets.PROD_DB_ROOT_CERTIFICATE }} # UpCloud's CA, so the migration can use SSL Mode=VerifyFull (the runners have no custom config)
