@@ -1,4 +1,6 @@
+using kisatsingen.Services;
 using kisatsingen.Services.Chat;
+using kisatsingen.Services.Usage;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.JSInterop;
@@ -10,6 +12,7 @@ public sealed partial class ChatComposer : ComponentBase, IDisposable
     private ElementReference _textarea;
     private bool? _previousIsBusy;
     private bool? _previousIsUploading;
+    private bool? _previousIsUsageQuotaExhausted;
     private bool _isSending;
 
     [Inject]
@@ -45,7 +48,21 @@ public sealed partial class ChatComposer : ComponentBase, IDisposable
 
     private sealed record ComposerNotice(string Color, string Text);
 
-    private ComposerNotice? Notice
+    // One notice at a time: the usage limit first, since it stops sending,
+    // then the context, which can make the answer fail.
+    private ComposerNotice? Notice => ExhaustedNotice ?? ContextNotice ?? RunningLowNotice;
+
+    private ComposerNotice? ExhaustedNotice =>
+        Session.UsageQuotaStatus is { Level: UsageQuotaLevel.Exhausted } status
+            ? new("danger", $"Du har nådd bruksgrensen. Den nulstilles {FormatDate(status.Period.End)}. Trenger du mer før det, ta kontakt med IT.")
+            : null;
+
+    private ComposerNotice? RunningLowNotice =>
+        Session.UsageQuotaStatus is { Level: UsageQuotaLevel.RunningLow } status
+            ? new("warning", $"Du har brukt {status.SpentPercent} % av bruksgrensen din. Den nullstilles {FormatDate(status.Period.End)}.")
+            : null;
+
+    private ComposerNotice? ContextNotice
     {
         get
         {
@@ -59,6 +76,9 @@ public sealed partial class ChatComposer : ComponentBase, IDisposable
             };
         }
     }
+
+    private static string FormatDate(DateTimeOffset time) =>
+        DateTimeService.GetTimeZonedDateTimeOffsetString(time, "d. MMMM");
 
     // Raised just before a message is sent to the chat session.
     [Parameter]
@@ -88,6 +108,15 @@ public sealed partial class ChatComposer : ComponentBase, IDisposable
         _isSending = true;
         try
         {
+            // Read afresh before the text is taken, so a message refused at the
+            // usage limit stays in the composer, and a turn in another tab that
+            // crossed the limit counts here too.
+            await Session.RefreshUsageQuotaAsync();
+            if (!Session.CanSend)
+            {
+                return;
+            }
+
             // One call, not a read and a clear: see takeComposerValue in chat-composer.ts.
             var text = await JS.InvokeAsync<string>("chatClient.takeComposerValue");
             if (string.IsNullOrWhiteSpace(text))
@@ -166,6 +195,13 @@ public sealed partial class ChatComposer : ComponentBase, IDisposable
             {
                 _previousIsUploading = isUploading;
                 await JS.InvokeVoidAsync("chatClient.setComposerUploading", isUploading);
+            }
+
+            var isUsageQuotaExhausted = Session.IsUsageQuotaExhausted;
+            if (firstRender || isUsageQuotaExhausted != _previousIsUsageQuotaExhausted)
+            {
+                _previousIsUsageQuotaExhausted = isUsageQuotaExhausted;
+                await JS.InvokeVoidAsync("chatClient.setComposerUsageQuotaExhausted", isUsageQuotaExhausted);
             }
         }
         catch (Exception ex)

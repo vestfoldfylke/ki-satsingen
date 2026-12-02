@@ -18,18 +18,21 @@ let isEmpty = true;
 // A message sent while a file is still uploading would go without it.
 let isUploading = false;
 
+let isUsageQuotaExhausted = false;
+
 function sendButton(): HTMLButtonElement | null {
     return document.querySelector<HTMLButtonElement>(SELECTOR_SEND_BUTTON);
 }
 
 // Single writer for the send button's `disabled` — Blazor never touches it
-// past its static initial markup (see ChatComposer.razor). Busy comes from
-// the server via setComposerBusy and setComposerUploading; emptiness is tracked
-// locally from keystrokes.
+// past its static initial markup (see ChatComposer.razor). Busy, uploading and
+// the usage limit come from the server via setComposerBusy,
+// setComposerUploading and setComposerUsageQuotaExhausted; emptiness is
+// tracked locally from keystrokes.
 function updateSendButtonDisabled(): void {
     const button = sendButton();
     if (button) {
-        button.disabled = isBusy || isEmpty || isUploading;
+        button.disabled = isBusy || isEmpty || isUploading || isUsageQuotaExhausted;
     }
 }
 
@@ -99,6 +102,11 @@ export function setComposerBusy(busy: boolean): void {
 
 export function setComposerUploading(uploading: boolean): void {
     isUploading = uploading;
+    updateSendButtonDisabled();
+}
+
+export function setComposerUsageQuotaExhausted(exhausted: boolean): void {
+    isUsageQuotaExhausted = exhausted;
     updateSendButtonDisabled();
 }
 
