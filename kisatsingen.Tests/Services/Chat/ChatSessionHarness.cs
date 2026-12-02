@@ -273,6 +273,9 @@ internal sealed class FakeUserUsageRepository : IUserUsageRepository
     }
 
     // Only inserts are under test; the queries are stubbed to satisfy the interface.
+    public Task<long> GetQuotaUnitsSinceAsync(Guid userId, DateTimeOffset since, CancellationToken ct = default) =>
+        Task.FromResult(0L);
+
     public Task<UsageSummary> GetTotalsAsync(Guid userId, DateTimeOffset? since, CancellationToken ct = default) =>
         Task.FromResult(UsageSummary.Empty);
 

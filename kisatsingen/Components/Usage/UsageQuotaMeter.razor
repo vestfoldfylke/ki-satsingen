@@ -1,0 +1,28 @@
+@using kisatsingen.Services.Usage
+
+<section class="usage-quota-meter">
+    <p id="usage-quota-share" class="ds-paragraph">
+        Du har brukt @Status.SpentPercent % av bruksgrensen din. Den nullstilles @FormatDate(Status.Period.End).
+    </p>
+
+    @* Green, then yellow from RunningLow, then red at Exhausted, like the
+       context meter in the chat. A meter's low/high are inclusive of the calmer
+       colour, while the level switches at the threshold, hence the - 1. The
+       share is rounded down, so red shows only at Exhausted. *@
+    <meter min="0"
+           max="@UsageQuotaStatus.FullPercent"
+           low="@(UsageQuotaStatus.RunningLowThresholdPercent - 1)"
+           high="@(UsageQuotaStatus.FullPercent - 1)"
+           optimum="0"
+           value="@Status.SpentPercent"
+           aria-labelledby="usage-quota-share"></meter>
+
+    @if (Status.ProjectedRunOutAt is { } projectedRunOutAt)
+    {
+        <p class="ds-paragraph">Bruker du like mye som hittil, når du grensen rundt @FormatDate(projectedRunOutAt).</p>
+    }
+
+    <div class="ds-alert" data-color="info">
+        <p class="ds-paragraph">Du blir ikke stoppet ennå om du når grensen. Vi samler inn data for å sette riktige grenser.</p>
+    </div>
+</section>

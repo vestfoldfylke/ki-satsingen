@@ -37,7 +37,8 @@ public sealed class UserUsageRepositoryTests(PostgresFixture fixture) : IAsyncLi
         long? reasoningTokens = null,
         UsageKind kind = UsageKind.ChatTurn,
         TurnStatus? status = TurnStatus.Completed,
-        int? webSearchCount = null)
+        int? webSearchCount = null,
+        long? quotaUnits = null)
     {
         await using var db = await Factory.CreateDbContextAsync();
         db.UsageRecords.Add(new UsageRecord
@@ -55,9 +56,35 @@ public sealed class UserUsageRepositoryTests(PostgresFixture fixture) : IAsyncLi
             CachedInputTokens = cachedInputTokens,
             ReasoningTokens = reasoningTokens,
             Status = status,
-            WebSearchCount = webSearchCount
+            WebSearchCount = webSearchCount,
+            QuotaUnits = quotaUnits
         });
         await db.SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task Quota_units_since_sum_the_user_s_rows_from_the_cutoff_on()
+    {
+        var since = new DateTimeOffset(2026, 11, 30, 23, 0, 0, TimeSpan.Zero);
+        await SeedRowAsync(UserId, since, quotaUnits: 100);
+        await SeedRowAsync(UserId, since.AddDays(3), quotaUnits: 20);
+        await SeedRowAsync(UserId, since.AddTicks(-1), quotaUnits: 4_000);
+        await SeedRowAsync(OtherUserId, since.AddDays(3), quotaUnits: 50_000);
+
+        var quotaUnits = await Repo.GetQuotaUnitsSinceAsync(UserId, since);
+
+        Assert.Equal(120, quotaUnits);
+    }
+
+    [Fact]
+    public async Task Quota_units_since_count_rows_without_quota_units_as_nothing()
+    {
+        var since = new DateTimeOffset(2026, 11, 30, 23, 0, 0, TimeSpan.Zero);
+        await SeedRowAsync(UserId, since.AddDays(1), quotaUnits: null);
+
+        var quotaUnits = await Repo.GetQuotaUnitsSinceAsync(UserId, since);
+
+        Assert.Equal(0, quotaUnits);
     }
 
     [Fact]

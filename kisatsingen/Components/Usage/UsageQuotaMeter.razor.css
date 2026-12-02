@@ -1,0 +1,11 @@
+.usage-quota-meter {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-bottom: 2rem;
+}
+
+.usage-quota-meter meter {
+    width: 100%;
+    height: 1.5rem;
+}

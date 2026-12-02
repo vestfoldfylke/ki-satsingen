@@ -3,6 +3,22 @@
 @using kisatsingen.Components.Usage.Charts
 
 <div class="usage-page page-centered">
+    <h1 class="ds-heading" data-size="md">Mitt forbruk</h1>
+
+    @if (QuotaLoadError is not null)
+    {
+        <div class="ds-alert" data-color="danger" role="alert">
+            <p class="ds-paragraph">@QuotaLoadError</p>
+            <button type="button" class="ds-button" data-variant="secondary" data-size="sm" @onclick="LoadQuotaStatusAsync">
+                Prøv på nytt
+            </button>
+        </div>
+    }
+    else if (QuotaStatus is not null)
+    {
+        <UsageQuotaMeter Status="QuotaStatus" />
+    }
+
     <div class="usage-range-selector">
         <UsageRangeSelector Current="Range" CurrentChanged="OnRangeChanged" />
     </div>
@@ -17,7 +33,6 @@
         </div>
     }
 
-    <h1 class="ds-heading" data-size="md">Mitt forbruk</h1>
     <TotalUsage
         TotalInputTokenUsage="Totals.TotalInputTokens"
         TotalOutputTokenUsage="Totals.TotalOutputTokens"

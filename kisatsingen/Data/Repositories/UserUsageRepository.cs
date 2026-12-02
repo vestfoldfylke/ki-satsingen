@@ -48,6 +48,15 @@ public sealed class UserUsageRepository(IDbContextFactory<AppDbContext> factory)
         await db.SaveChangesAsync(ct);
     }
 
+    public async Task<long> GetQuotaUnitsSinceAsync(Guid userId, DateTimeOffset since, CancellationToken ct = default)
+    {
+        await using var db = await factory.CreateDbContextAsync(ct);
+
+        return await db.UsageRecords
+            .Where(u => u.UserId == userId && u.Timestamp >= since)
+            .SumAsync(u => u.QuotaUnits, ct) ?? 0;
+    }
+
     public async Task<UsageSummary> GetTotalsAsync(
         Guid userId,
         DateTimeOffset? since,

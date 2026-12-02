@@ -3,6 +3,7 @@ using kisatsingen.Data.Entities;
 using kisatsingen.Data.Repositories;
 using kisatsingen.Services;
 using kisatsingen.Services.Chat;
+using kisatsingen.Services.Usage;
 using Microsoft.AspNetCore.Components;
 
 namespace kisatsingen.Components.Pages;
@@ -16,7 +17,13 @@ public partial class MyUsage : ComponentBase, IDisposable
     public required IUserUsageRepository UserUsageRepository { get; set; }
 
     [Inject]
+    public required UsageQuota UsageQuota { get; set; }
+
+    [Inject]
     public required ILogger<MyUsage> Logger { get; set; }
+
+    private UsageQuotaStatus? QuotaStatus { get; set; }
+    private string? QuotaLoadError { get; set; }
 
     private UsageRange Range { get; set; } = UsageRange.Last7Days;
     private string? LoadError { get; set; }
@@ -38,7 +45,30 @@ public partial class MyUsage : ComponentBase, IDisposable
             throw new UnauthorizedAccessException();
         }
 
+        await LoadQuotaStatusAsync();
         await ReloadAsync();
+    }
+
+    // Once per page view, apart from the range: the quota always covers the
+    // current period.
+    private async Task LoadQuotaStatusAsync()
+    {
+        if (_userId is not { } userId)
+        {
+            return;
+        }
+
+        QuotaLoadError = null;
+
+        try
+        {
+            QuotaStatus = await UsageQuota.GetStatusAsync(userId, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to load the usage quota status");
+            QuotaLoadError = "Kunne ikke laste bruksdata.";
+        }
     }
 
     private Task OnRangeChanged(UsageRange range)

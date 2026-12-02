@@ -18,6 +18,7 @@ using kisatsingen.Services.GeneratedFiles;
 using kisatsingen.Services.MeetingDocuments;
 using kisatsingen.Services.Presentations;
 using kisatsingen.Services.Presentations.Pictures;
+using kisatsingen.Services.Usage;
 using kisatsingen.Services.WordDocuments;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
@@ -232,6 +233,15 @@ builder.Services.AddSingleton<AttachmentUploader>();
 builder.Services.AddSingleton<AttachmentMetrics>();
 builder.Services.AddScoped<ChatAttachments>();
 builder.Services.AddScoped<AssistantFileUploads>();
+
+// ─── Usage quota ───────────────────────────────────────
+// Defaults live in UsageQuotaOptions; the section overrides them.
+var usageQuotaOptions = builder.Configuration.GetSection(UsageQuotaOptions.SectionName).Get<UsageQuotaOptions>()
+    ?? new UsageQuotaOptions();
+usageQuotaOptions.Validate();
+
+builder.Services.AddSingleton(usageQuotaOptions);
+builder.Services.AddSingleton<UsageQuota>();
 
 // ─── Knowledge-file pipeline ───────────────────────────
 builder.Services.AddKnowledgeFilePipeline(builder.Configuration, maxKnowledgeFileTokens);
