@@ -5,6 +5,7 @@ using kisatsingen.Services.Assistants;
 using kisatsingen.Services.Attachments;
 using kisatsingen.Services.KnowledgeFiles.Conversion;
 using kisatsingen.Services.KnowledgeFiles.Pipeline;
+using kisatsingen.Services.Usage;
 using kisatsingen.Tests.Services.Attachments;
 using kisatsingen.Tests.Services.Chat;
 using Microsoft.AspNetCore.Components.Forms;
@@ -19,8 +20,11 @@ public sealed class AssistantFileUploadsTests : IDisposable
 {
     private static readonly Guid AssistantId = Guid.Parse("33333333-3333-3333-3333-333333333333");
 
+    private const long UsageQuotaLimit = 1_000;
+
     private readonly AttachmentTestEnvironment _environment = new(new AttachmentOptions { MaxPendingFilesPerUser = 1 });
     private readonly FakeAssistantFileRepository _repository = new();
+    private readonly FakeUserUsageRepository _usageRecords = new();
     private readonly AssistantFileUploads _uploads;
 
     public AssistantFileUploadsTests() =>
@@ -30,7 +34,8 @@ public sealed class AssistantFileUploadsTests : IDisposable
             _environment.Quota,
             CreatePipeline(),
             _repository,
-            new FakeUserUsageRepository(),
+            _usageRecords,
+            new UsageQuota(_usageRecords, new UsageQuotaOptions { DefaultLimitQuotaUnits = UsageQuotaLimit }, TimeProvider.System),
             new AttachmentMetrics(_environment.Metrics, NullLogger<AttachmentMetrics>.Instance),
             NullLogger<AssistantFileUploads>.Instance);
 
@@ -61,6 +66,29 @@ public sealed class AssistantFileUploadsTests : IDisposable
             onOpened();
             return new MemoryStream(UploadBytes.Text);
         }, UploadBytes.Text.Length);
+
+    [Fact]
+    public async Task At_the_usage_limit_a_selection_is_refused_as_a_whole_before_any_file_is_read()
+    {
+        _usageRecords.QuotaUnitsSpent = UsageQuotaLimit;
+        var isOpened = false;
+
+        await AddAsync([TextFile("notat.md", onOpened: () => isOpened = true)]);
+
+        Assert.NotNull(_uploads.SelectionNotice);
+        Assert.Empty(_uploads.All);
+        Assert.False(isOpened);
+    }
+
+    [Fact]
+    public async Task A_selection_is_saved_when_the_usage_quota_cannot_be_read()
+    {
+        _usageRecords.QuotaUnitsReadFailure = new InvalidOperationException("The database is down.");
+
+        await AddAsync([TextFile("notat.md")]);
+
+        Assert.Single(_repository.Saved);
+    }
 
     private static FakeBrowserFile StallingFile(string name, TaskCompletionSource reached) =>
         new(name, () => new StallingStream(UploadBytes.Text, reached), 1024);

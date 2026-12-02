@@ -53,4 +53,8 @@ internal static class UploadRejections
     public static UploadRejection TooManyInSelection(int max) => new(
         "too_many_in_selection",
         $"Du kan velge opptil {max} filer om gangen.");
+
+    public static UploadRejection UsageQuotaExhausted(DateTimeOffset resetsAt) => new(
+        "usage_quota_exhausted",
+        $"Du har nådd bruksgrensen og kan ikke legge til filer før den nullstilles {DateTimeService.GetTimeZonedDateTimeOffsetString(resetsAt, "d. MMMM")}. Trenger du mer før det, ta kontakt med IT.");
 }
