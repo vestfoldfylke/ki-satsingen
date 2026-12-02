@@ -272,24 +272,9 @@ internal sealed class FakeUserUsageRepository : IUserUsageRepository
         return Task.CompletedTask;
     }
 
-    // Only inserts are under test; the queries are stubbed to satisfy the interface.
+    // Only inserts are under test; the query is stubbed to satisfy the interface.
     public Task<long> GetQuotaUnitsSinceAsync(Guid userId, DateTimeOffset since, CancellationToken ct = default) =>
         Task.FromResult(0L);
-
-    public Task<UsageSummary> GetTotalsAsync(Guid userId, DateTimeOffset? since, CancellationToken ct = default) =>
-        Task.FromResult(UsageSummary.Empty);
-
-    public Task<IReadOnlyList<UsageTimeBucket>> GetTimeSeriesAsync(Guid userId, DateTimeOffset? since, UsageBucket bucket, CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<UsageTimeBucket>>([]);
-
-    public Task<IReadOnlyList<UsageByKey<string>>> GetUsageByProviderAsync(Guid userId, DateTimeOffset? since, CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<UsageByKey<string>>>([]);
-
-    public Task<IReadOnlyList<UsageByKey<TurnStatus>>> GetUsageByStatusAsync(Guid userId, DateTimeOffset? since, CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<UsageByKey<TurnStatus>>>([]);
-
-    public Task<IReadOnlyList<UsageByKey<string>>> GetUsageByModelAsync(Guid userId, DateTimeOffset? since, CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<UsageByKey<string>>>([]);
 }
 
 internal sealed class FakeChatClient : IChatClient

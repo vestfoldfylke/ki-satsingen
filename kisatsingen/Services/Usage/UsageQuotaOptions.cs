@@ -5,9 +5,9 @@ public sealed class UsageQuotaOptions
 {
     public const string SectionName = "UsageQuota";
 
-    // A guess until the calibration month shows real use. About $10 at the
-    // list prices in ModelQuotaRates, which are not kept current: not a
-    // budget, and not what a user costs.
+    // A guess, to be set from the use measured before the limit is enforced.
+    // About $10 at the list prices in ModelQuotaRates, which are not kept
+    // current: not a budget, and not what a user costs.
     public long DefaultLimitQuotaUnits { get; init; } = 10_000_000;
 
     public void Validate()
