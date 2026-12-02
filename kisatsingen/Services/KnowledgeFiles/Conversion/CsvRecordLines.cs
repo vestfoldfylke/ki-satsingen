@@ -17,6 +17,10 @@ internal static class CsvRecordLines
 
     private const char Quote = '"';
     private const char LineBreak = '\n';
+    private const string SeparatorHintPrefix = "sep=";
+
+    // Enough records to outweigh a title line or two above the header.
+    private const int DetectionRecordCount = 20;
 
     // The delimiters spreadsheets write; Norwegian Excel uses ';'.
     private static readonly char[] CandidateDelimiters = [';', ',', '\t', '|'];
@@ -60,17 +64,70 @@ internal static class CsvRecordLines
         return isInQuotes ? text : joined.ToString();
     }
 
-    // The candidate seen most often on the first line, or null for a
-    // single-column file, where only a line's start begins a field.
+    // Excel's hint naming the delimiter, written as the file's first line.
+    public static bool IsSeparatorHint(string line) =>
+        line.Length == SeparatorHintPrefix.Length + 1 && line.StartsWith(SeparatorHintPrefix, StringComparison.OrdinalIgnoreCase);
+
+    // The delimiter a sep= hint names, or else the candidate seen most often
+    // outside quotes in the first records, so quoted text and a title line
+    // above the header do not decide it. A tie goes to the earlier candidate.
+    // Null for a single-column file, where only a line's start begins a field.
     private static char? DetectDelimiter(string text)
     {
         var lineEnd = text.IndexOf(LineBreak);
         var firstLine = lineEnd < 0 ? text : text[..lineEnd];
+        if (IsSeparatorHint(firstLine))
+        {
+            return firstLine[^1];
+        }
 
+        var counts = CountCandidatesOutsideQuotes(text);
         var (delimiter, count) = CandidateDelimiters
-            .Select(candidate => (Candidate: candidate, Count: firstLine.Count(character => character == candidate)))
+            .Select((candidate, index) => (Candidate: candidate, Count: counts[index]))
             .MaxBy(found => found.Count);
 
         return count > 0 ? delimiter : null;
+    }
+
+    // Any candidate starts a field here, since the delimiter is not yet known.
+    private static int[] CountCandidatesOutsideQuotes(string text)
+    {
+        var counts = new int[CandidateDelimiters.Length];
+        var isInQuotes = false;
+        var isAtFieldStart = true;
+        var recordCount = 0;
+
+        for (var index = 0; index < text.Length && recordCount < DetectionRecordCount; index++)
+        {
+            var character = text[index];
+
+            if (isInQuotes)
+            {
+                if (character == Quote && index + 1 < text.Length && text[index + 1] == Quote)
+                {
+                    index++;
+                    continue;
+                }
+
+                isInQuotes = character != Quote;
+                continue;
+            }
+
+            var candidateIndex = Array.IndexOf(CandidateDelimiters, character);
+            if (candidateIndex >= 0)
+            {
+                counts[candidateIndex]++;
+            }
+
+            if (character == LineBreak)
+            {
+                recordCount++;
+            }
+
+            isInQuotes = character == Quote && isAtFieldStart;
+            isAtFieldStart = character == LineBreak || candidateIndex >= 0;
+        }
+
+        return counts;
     }
 }

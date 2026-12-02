@@ -1,5 +1,6 @@
 using kisatsingen.Data.Entities;
 using kisatsingen.Services;
+using kisatsingen.Services.Attachments;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
@@ -44,6 +45,7 @@ public sealed partial class KnowledgeFileViewer : ComponentBase, IDisposable
     private ElementReference _plainTextElement;
     private bool _isLoaded;
     private bool _isTruncated;
+    private bool _isTooLongToFormat;
     private bool _canFormat;
     private TextView _view = TextView.Reading;
 
@@ -69,11 +71,18 @@ public sealed partial class KnowledgeFileViewer : ComponentBase, IDisposable
         _file = text.File;
         _textForBrowser = TextTruncation.Prefix(text.Markdown, MaxShownLength);
         _isTruncated = _textForBrowser.Length < text.Markdown.Length;
-        _canFormat = _textForBrowser.Length <= MaxFormattedLength;
+        _isTooLongToFormat = _textForBrowser.Length > MaxFormattedLength;
+
+        // Each CSV line is a record, and Markdown would run the lines together
+        // and turn a leading '#' or '-' into a heading or list.
+        _canFormat = !_isTooLongToFormat && !IsCsv(text.File);
         _view = _canFormat ? TextView.Reading : TextView.PlainText;
     }
 
     private void ShowView(TextView view) => _view = view;
+
+    private static bool IsCsv(KnowledgeFileMetadata file) =>
+        string.Equals(file.ContentType, AttachmentContentTypes.Csv.ContentType, StringComparison.OrdinalIgnoreCase);
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

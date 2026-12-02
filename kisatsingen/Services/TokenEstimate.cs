@@ -16,6 +16,11 @@ internal static class TokenEstimate
 
     public static long FromCharacters(long characters) => characters / TokenLengthInCharacters;
 
+    // For a cost set aside before the rest is counted, so the two together
+    // never come out above what FromCharacters gives for the whole.
+    public static long FromCharactersRoundedUp(long characters) =>
+        (characters + TokenLengthInCharacters - 1) / TokenLengthInCharacters;
+
     public static int MaxCharacters(long maxTokens)
     {
         var characterCount = (maxTokens + 1) * TokenLengthInCharacters - 1;

@@ -25,7 +25,8 @@ internal static class ReadFileTool
         $"Leave out startLine and endLine to read the whole file: a file that fits in one call, about {options.MaxReadTokens} tokens, is returned in full, " +
         $"and a larger one returns its size instead, so you can use get_outline to find the parts to read with startLine and endLine. " +
         $"When a range does not fit, the result says which line to continue from. A range that ends inside a table is extended to the end of the table. " +
-        $"A CSV file has no outline, so read it in ranges; a read that does not start at line 1 also returns line 1 as csvHeader, usually the column names, so the rows can be matched to their columns. " +
+        $"For a CSV file, get_outline only splits it into blocks of lines, so read it in ranges from line 1 instead. " +
+        $"A CSV read that starts after the file's first line that is not blank or a sep= line also returns that line, numbered, as csvHeader, usually the column names, so the rows can be matched to their columns. " +
         $"Each line of a CSV file is one row; a line break inside a field is written as {CsvRecordLines.QuotedLineBreakMarker}. " +
         $"You may compute sums, counts, averages and other calculations across the rows of a CSV file that you read whole in one read. " +
         $"For a CSV file that takes more than one read, do not compute across its rows or answer questions that need every row: " +
@@ -92,18 +93,27 @@ internal static class ReadFileTool
             return new ToolRefusal(ToolRefusalReason.InvalidLineRange, rangeError);
         }
 
-        // Paid for out of the read's cap, so a CSV read costs no more than any
-        // other. MaxLineCharacters is validated to fit well within the cap,
-        // so the rows always keep a positive budget.
-        var csvHeader = isCsv && startLine > 1
-            ? LineWindow.NumberLine(document.Lines, 1, options.MaxLineCharacters)
+        // Paid for out of the read's cap, rounded up, so a CSV read costs no
+        // more than any other. MaxLineCharacters is validated to leave room
+        // for two full lines, so the rows always keep a positive budget.
+        var csvHeaderLine = isCsv ? FindCsvHeaderLine(document.Lines) : null;
+        var csvHeader = csvHeaderLine is { } headerLine && startLine > headerLine
+            ? LineWindow.NumberLine(document.Lines, headerLine, options.MaxLineCharacters)
             : null;
-        var maxWindowTokens = options.MaxReadTokens - (int)TokenEstimate.FromCharacters(csvHeader?.Length + 1 ?? 0);
+        var maxWindowTokens = options.MaxReadTokens - (int)TokenEstimate.FromCharactersRoundedUp(csvHeader?.Length + 1 ?? 0);
+
+        // The size check above leaves out line numbers, so a file it lets
+        // through would otherwise be cut and need a second read. Bounded by
+        // one more cap, for a file of mostly empty lines.
+        if (isWholeFileAsked)
+        {
+            maxWindowTokens += (int)Math.Min(TokenEstimate.FromCharactersRoundedUp(LineWindow.NumberingCharacters(lineCount)), options.MaxReadTokens);
+        }
 
         var window = LineWindow.Read(document.Lines, document.Outline, startLine, endLine, maxWindowTokens, options.MaxLineCharacters);
 
         string? continuation = null;
-        if (window.ContinueFromLine is int nextLine)
+        if (window.ContinueFromLine is { } nextLine)
         {
             continuation = KnowledgeFileToolTexts.ReadContinuation(nextLine, window.RangeEndLine);
         }
@@ -121,9 +131,18 @@ internal static class ReadFileTool
             window.Content);
     }
 
-    // Only line 1 of a CSV names its columns, so rows read further down mean
-    // little without it. Markdown tables get the same help from LineWindow
-    // extending a read to the table's end.
+    // Only the header line of a CSV names its columns, so rows read further
+    // down mean little without it. Markdown tables get the same help from
+    // LineWindow extending a read to the table's end.
     private static bool IsCsv(KnowledgeFileMetadata file) =>
         string.Equals(file.ContentType, AttachmentContentTypes.Csv.ContentType, StringComparison.OrdinalIgnoreCase);
+
+    // The first line that is not blank or Excel's sep= hint, counted from 1,
+    // or null when there is none. A title line above the column names is not
+    // told apart; the number in csvHeader lets the model see which line it got.
+    private static int? FindCsvHeaderLine(string[] lines)
+    {
+        var index = Array.FindIndex(lines, line => !string.IsNullOrWhiteSpace(line) && !CsvRecordLines.IsSeparatorHint(line));
+        return index < 0 ? null : index + 1;
+    }
 }

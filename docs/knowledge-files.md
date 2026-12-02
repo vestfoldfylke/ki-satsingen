@@ -36,9 +36,10 @@ the knowledge file tools.
    before answering about it. (`AttachmentLine`)
 7. **Reading.** The model reads a file with `read_file`: the whole file when
    it fits in one read, otherwise `get_outline` first to find the part to
-   read. A CSV has no outline, so it is read in ranges of lines, and a read
-   that does not start at line 1 also returns line 1 as `csvHeader`, paid for
-   out of the read's token cap. `list_files` shows every file with its
+   read. A CSV's outline is only fixed blocks of lines, so it is read in
+   ranges, and a read that starts after its header line (the first line that
+   is not blank or an Excel `sep=` line) also returns that line as
+   `csvHeader`, paid for out of the read's token cap. `list_files` shows every file with its
    summary and size. (`AIFunctions/KnowledgeFileTools`)
 
 States of an attachment: Uploading → Ready → *(send)* Processing →

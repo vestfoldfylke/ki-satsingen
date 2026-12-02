@@ -1,3 +1,4 @@
+using System.Globalization;
 using kisatsingen.Services;
 using kisatsingen.Services.KnowledgeFiles.Documents;
 
@@ -48,6 +49,25 @@ internal static class LineWindow
     // One line as Content shows it: numbered, and cut if it is too long.
     public static string NumberLine(string[] lines, int lineNumber, int maxLineCharacters) =>
         $"{lineNumber}\t{TruncateLongLine(lines[lineNumber - 1], maxLineCharacters)}";
+
+    // What numbering adds to a file's text when every line is read: each
+    // line's number and tab, and the newline Read counts after the last line.
+    public static long NumberingCharacters(int lineCount)
+    {
+        long characterCount = 1;
+        for (var lineNumber = 1; lineNumber <= lineCount; lineNumber++)
+        {
+            characterCount += DigitCount(lineNumber) + 1;
+        }
+
+        return characterCount;
+    }
+
+    // The longest line Read can count: a cut line with the largest number.
+    public static int MaxNumberedLineCharacters(int maxLineCharacters) =>
+        DigitCount(int.MaxValue) + 1 + maxLineCharacters + KnowledgeFileToolTexts.LineCutMarker(int.MaxValue, int.MaxValue).Length + 1;
+
+    private static int DigitCount(int number) => number.ToString(CultureInfo.InvariantCulture).Length;
 
     // A read that stops mid-table leaves rows without the header that names
     // their columns, so it runs on to the table's end; the token cap still

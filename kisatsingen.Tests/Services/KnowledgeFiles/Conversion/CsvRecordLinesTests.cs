@@ -71,4 +71,30 @@ public sealed class CsvRecordLinesTests
 
         Assert.Equal(csv, joined);
     }
+
+    // Both delimiters appear twice on the first line, but the semicolons are quoted.
+    [Fact]
+    public void A_delimiter_inside_a_quoted_header_does_not_decide_the_files_delimiter()
+    {
+        var joined = CsvRecordLines.JoinQuotedLineBreaks("\"Navn; fullt\",\"Adresse; by\",Alder\nKari,\"Gateveien 1\n3100 Tønsberg\",42");
+
+        Assert.Equal("\"Navn; fullt\",\"Adresse; by\",Alder\nKari,\"Gateveien 1↵3100 Tønsberg\",42", joined);
+    }
+
+    [Fact]
+    public void A_title_line_above_the_header_does_not_hide_the_files_delimiter()
+    {
+        var joined = CsvRecordLines.JoinQuotedLineBreaks("Rapport 2026\nNavn;Adresse\nKari;\"Gateveien 1\n3100 Tønsberg\"");
+
+        Assert.Equal("Rapport 2026\nNavn;Adresse\nKari;\"Gateveien 1↵3100 Tønsberg\"", joined);
+    }
+
+    // The rows alone would make ';' the delimiter.
+    [Fact]
+    public void An_excel_sep_line_names_the_delimiter()
+    {
+        var joined = CsvRecordLines.JoinQuotedLineBreaks("sep=,\nNavn,Notat;mer\nKari,\"to\nlinjer\";x;y");
+
+        Assert.Equal("sep=,\nNavn,Notat;mer\nKari,\"to↵linjer\";x;y", joined);
+    }
 }

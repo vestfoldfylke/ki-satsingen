@@ -34,10 +34,11 @@ public sealed class KnowledgeFileToolOptions
                 $"{nameof(DefaultOutlineDepth)} ({DefaultOutlineDepth}) is deeper than Markdown's {GetOutlineTool.MaxDepth} heading levels. Set it between 1 and {GetOutlineTool.MaxDepth}.");
         }
 
-        if (TokenEstimate.FromCharacters(MaxLineCharacters) >= MaxReadTokens)
+        // Two lines: a CSV read carries its header line besides the rows.
+        if (2 * TokenEstimate.FromCharactersRoundedUp(LineWindow.MaxNumberedLineCharacters(MaxLineCharacters)) > MaxReadTokens)
         {
             throw new InvalidOperationException(
-                $"{nameof(MaxLineCharacters)} ({MaxLineCharacters}) must fit well within {nameof(MaxReadTokens)} ({MaxReadTokens}), or a single line could fill a whole read. Lower the first or raise the second.");
+                $"{nameof(MaxLineCharacters)} ({MaxLineCharacters}) must leave room for two full lines within {nameof(MaxReadTokens)} ({MaxReadTokens}), or a CSV header and one row could go over a read's cap. Lower the first or raise the second.");
         }
     }
 }

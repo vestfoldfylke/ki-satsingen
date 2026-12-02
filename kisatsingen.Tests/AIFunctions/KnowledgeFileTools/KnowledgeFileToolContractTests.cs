@@ -174,9 +174,9 @@ public sealed class KnowledgeFileToolContractTests
 
     private const string Csv = "Navn;Alder\nKari;42\nOla;7";
 
-    private static async Task<string> ReadCsvAsync(AIFunctionArguments arguments, int maxReadTokens = 8_000, int estimatedTokenCount = 1)
+    private static async Task<string> ReadCsvAsync(AIFunctionArguments arguments, int maxReadTokens = 8_000, int estimatedTokenCount = 1, string csv = Csv)
     {
-        var reader = new FakeKnowledgeFileReader(Scope, FileId, Csv, estimatedTokenCount: estimatedTokenCount, fileName: "data.csv", contentType: AttachmentContentTypes.Csv.ContentType);
+        var reader = new FakeKnowledgeFileReader(Scope, FileId, csv, estimatedTokenCount: estimatedTokenCount, fileName: "data.csv", contentType: AttachmentContentTypes.Csv.ContentType);
         var tool = new KnowledgeFileToolFactory(reader, new KnowledgeFileToolOptions { MaxReadTokens = maxReadTokens }).Create(Scope).Cast<AIFunction>().Single(tool => tool.Name == "read_file");
 
         return Assert.IsType<string>(await tool.InvokeAsync(arguments));
@@ -217,7 +217,25 @@ public sealed class KnowledgeFileToolContractTests
         Assert.Contains(KnowledgeFileToolTexts.ReadContinuation(nextLine: 3, endLine: 3), result);
     }
 
-    // get_outline finds nothing in a CSV, so it would be a dead end to point to.
+    [Fact]
+    public async Task The_csv_header_line_is_the_first_line_that_is_not_blank_or_an_excel_sep_line()
+    {
+        var result = await ReadCsvAsync(Arguments(("fileId", FileId.ToString()), ("startLine", 4), ("endLine", 4)), csv: "sep=;\n\nNavn;Alder\nKari;42");
+
+        Assert.Contains("\"csvHeader\":\"3\\tNavn;Alder\"", result);
+    }
+
+    // The estimate (24 characters, 8 tokens) leaves out the line numbers,
+    // which bring the numbered read to 10 tokens.
+    [Fact]
+    public async Task A_whole_file_read_that_fits_by_its_estimate_is_not_cut_by_its_line_numbers()
+    {
+        var result = await ReadCsvAsync(Arguments(("fileId", FileId.ToString())), maxReadTokens: 8, estimatedTokenCount: 8);
+
+        Assert.Contains("\"endLine\":3", result);
+    }
+
+    // get_outline only splits a CSV into blocks of lines, so reading in ranges is the way in.
     [Fact]
     public async Task A_csv_too_large_for_one_read_is_answered_with_how_to_read_it_in_ranges()
     {
