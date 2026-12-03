@@ -36,7 +36,20 @@ public sealed class KnowledgeFilePipelineMetrics(IMetricsService metrics, ILogge
         }
     }
 
-    public void CountOutcome(string contentType, string outcome)
+    // A stop is not recorded: nothing went wrong, and its duration says
+    // nothing about converting.
+    public void RecordConversionEnded(string contentType, ConversionOutcome outcome, MetricTimer? timer)
+    {
+        if (outcome == ConversionOutcome.Stopped)
+        {
+            return;
+        }
+
+        Observe(timer);
+        CountOutcome(contentType, outcome);
+    }
+
+    private void CountOutcome(string contentType, ConversionOutcome outcome)
     {
         try
         {
@@ -44,13 +57,22 @@ public sealed class KnowledgeFilePipelineMetrics(IMetricsService metrics, ILogge
                 $"{Prefix}_converted_total",
                 "Knowledge file conversions, by content type and outcome",
                 (MetricConstants.MetricsContentTypeLabelName, contentType),
-                (MetricConstants.MetricsResultLabelName, outcome));
+                (MetricConstants.MetricsResultLabelName, ToResultLabel(outcome)));
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "Could not count the {Outcome} outcome for a {ContentType} knowledge file.", outcome, contentType);
         }
     }
+
+    private static string ToResultLabel(ConversionOutcome outcome) => outcome switch
+    {
+        ConversionOutcome.Converted => "converted",
+        ConversionOutcome.Rejected => "rejected",
+        ConversionOutcome.TimedOut => "timed_out",
+        ConversionOutcome.Failed => MetricConstants.MetricsResultFailedLabelValue,
+        _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome, "A stopped conversion has no result label, since it is not counted.")
+    };
 
     private MetricTimer? StartTimer(string name, string description, params (string, string)[] labels)
     {

@@ -1,5 +1,5 @@
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
-using kisatsingen.Constants;
 using kisatsingen.Services.Attachments;
 using kisatsingen.Services.KnowledgeFiles.Conversion;
 using kisatsingen.Services.KnowledgeFiles.Documents;
@@ -19,13 +19,6 @@ public sealed class KnowledgeFilePipeline(
     int maxEstimatedTokens,
     ILogger<KnowledgeFilePipeline> logger)
 {
-    private static class ConversionResultLabel
-    {
-        public const string Converted = "converted";
-        public const string Rejected = "rejected";
-        public const string TimedOut = "timed_out";
-    }
-
     private static class PoolLabel
     {
         public const string Local = "local";
@@ -87,46 +80,60 @@ public sealed class KnowledgeFilePipeline(
         await slots.WaitAsync(ct);
         metrics.Observe(slotWait);
 
-        string? resultLabel = MetricConstants.MetricsResultFailedLabelValue;
+        var outcome = ConversionOutcome.Failed;
+        ConversionResult? conversion = null;
+        var startedAt = Stopwatch.GetTimestamp();
         var duration = metrics.StartConversion(attachment.Type.ContentType, pool);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(options.ConversionTimeout);
 
         try
         {
-            var conversion = await Task.Run(async () =>
+            conversion = await Task.Run(async () =>
             {
                 await using var content = storage.OpenRead(attachment.File);
                 var request = new ConversionRequest(attachment.FileName, attachment.Type.ContentType, content, maxEstimatedTokens);
                 return await converter.ConvertAsync(request, timeout.Token);
             }, CancellationToken.None);
 
-            resultLabel = conversion is ConversionResult.Converted ? ConversionResultLabel.Converted : ConversionResultLabel.Rejected;
+            outcome = conversion is ConversionResult.Converted ? ConversionOutcome.Converted : ConversionOutcome.Rejected;
             return conversion;
         }
         // The order matters: the turn's own stop is a cancellation, and only
-        // the timer left is the timeout. A stop is not counted: nothing went
-        // wrong, and its duration says nothing about converting.
+        // the timer left is the timeout.
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            resultLabel = null;
+            outcome = ConversionOutcome.Stopped;
             throw;
         }
         catch (OperationCanceledException) when (timeout.IsCancellationRequested)
         {
-            resultLabel = ConversionResultLabel.TimedOut;
-            logger.LogWarning("Converting attachment {AttachmentId} ({ContentType}) timed out after {Timeout}.", attachment.AttachmentId, attachment.Type.ContentType, options.ConversionTimeout);
-            return new ConversionResult.Rejected(PipelineRejections.TimedOut);
+            outcome = ConversionOutcome.TimedOut;
+            conversion = new ConversionResult.Rejected(PipelineRejections.TimedOut);
+            return conversion;
         }
         finally
         {
             slots.Release();
-            if (resultLabel is not null)
-            {
-                metrics.Observe(duration);
-                metrics.CountOutcome(attachment.Type.ContentType, resultLabel);
-            }
+            metrics.RecordConversionEnded(attachment.Type.ContentType, outcome, duration);
+            LogConversionEnded(attachment, outcome, conversion, Stopwatch.GetElapsedTime(startedAt));
         }
+    }
+
+    // With the file name, so a user's complaint about a file can be found.
+    private void LogConversionEnded(ReadyAttachment attachment, ConversionOutcome outcome, ConversionResult? conversion, TimeSpan elapsed)
+    {
+        const string messageTemplate = "Converting attachment {AttachmentId} '{FileName}' ({ContentType}, {SizeBytes} bytes) ended as {Outcome} after {ElapsedMilliseconds} ms";
+        var level = outcome is ConversionOutcome.TimedOut or ConversionOutcome.Failed ? LogLevel.Warning : LogLevel.Information;
+        var elapsedMilliseconds = (long)elapsed.TotalMilliseconds;
+
+        if (conversion is ConversionResult.Rejected rejected)
+        {
+            logger.Log(level, messageTemplate + ": {RejectionReason}", attachment.AttachmentId, attachment.FileName, attachment.Type.ContentType, attachment.SizeBytes, outcome, elapsedMilliseconds, rejected.Reason);
+            return;
+        }
+
+        logger.Log(level, messageTemplate + ".", attachment.AttachmentId, attachment.FileName, attachment.Type.ContentType, attachment.SizeBytes, outcome, elapsedMilliseconds);
     }
 
     // A file is usable without a summary, so a summarizer that fails costs the
