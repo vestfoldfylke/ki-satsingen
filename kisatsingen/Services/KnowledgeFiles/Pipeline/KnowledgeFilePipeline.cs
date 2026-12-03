@@ -88,7 +88,7 @@ public sealed class KnowledgeFilePipeline(
         metrics.Observe(slotWait);
 
         string? resultLabel = MetricConstants.MetricsResultFailedLabelValue;
-        var duration = metrics.StartConversion(pool);
+        var duration = metrics.StartConversion(attachment.Type.ContentType, pool);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(options.ConversionTimeout);
 

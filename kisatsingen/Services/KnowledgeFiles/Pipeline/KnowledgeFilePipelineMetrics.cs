@@ -11,11 +11,18 @@ public sealed class KnowledgeFilePipelineMetrics(IMetricsService metrics, ILogge
 {
     private static readonly string Prefix = $"{MetricConstants.MetricsAppPrefix}_knowledge_file";
 
-    public MetricTimer? StartConversion(string pool) =>
-        StartTimer($"{Prefix}_conversion_duration_seconds", "Time spent converting a knowledge file, by pool", pool);
+    public MetricTimer? StartConversion(string contentType, string pool) =>
+        StartTimer(
+            $"{Prefix}_conversion_duration_seconds",
+            "Time spent converting a knowledge file, by content type and pool",
+            (MetricConstants.MetricsContentTypeLabelName, contentType),
+            (MetricConstants.MetricsPoolLabelName, pool));
 
     public MetricTimer? StartSlotWait(string pool) =>
-        StartTimer($"{Prefix}_conversion_slot_wait_seconds", "Time a knowledge file waited for a free conversion slot, by pool", pool);
+        StartTimer(
+            $"{Prefix}_conversion_slot_wait_seconds",
+            "Time a knowledge file waited for a free conversion slot, by pool",
+            (MetricConstants.MetricsPoolLabelName, pool));
 
     public void Observe(MetricTimer? timer)
     {
@@ -45,11 +52,11 @@ public sealed class KnowledgeFilePipelineMetrics(IMetricsService metrics, ILogge
         }
     }
 
-    private MetricTimer? StartTimer(string name, string description, string pool)
+    private MetricTimer? StartTimer(string name, string description, params (string, string)[] labels)
     {
         try
         {
-            return metrics.Histogram(name, description, (MetricConstants.MetricsPoolLabelName, pool));
+            return metrics.Histogram(name, description, labels);
         }
         catch (Exception ex)
         {
