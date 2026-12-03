@@ -66,6 +66,21 @@ public sealed class UserUsageRepositoryInsertTests : IAsyncLifetime
         Assert.Null(stored.Department);
     }
 
+    // Waits out the repository's real timeout of 3 seconds.
+    [Fact]
+    public async Task Stores_the_row_without_company_and_department_when_Graph_does_not_answer_in_time()
+    {
+        _graph.Users.Add(FakeGraphService.CreateUser(UserId, "Ada"));
+        _graph.IsUnresponsive = true;
+
+        await InsertAsync(NewRecord());
+
+        await using var db = await Factory.CreateDbContextAsync();
+        var stored = await db.UsageRecords.SingleAsync();
+        Assert.Null(stored.Company);
+        Assert.Null(stored.Department);
+    }
+
     [Fact]
     public async Task Stores_the_row_without_a_department_longer_than_its_column()
     {
