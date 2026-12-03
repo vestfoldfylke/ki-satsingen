@@ -293,6 +293,14 @@ namespace kisatsingen.Migrations
                     b.Property<Guid?>("ChatId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Company")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Department")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.Property<long?>("EstimatedInputTokens")
                         .HasColumnType("bigint");
 
