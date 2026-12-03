@@ -48,8 +48,8 @@ public class XlsxDocumentConverter : IDocumentConverter
         if (conversionResult.ErrorType == OfficeConversionResultErrorType.TooLarge)
         {
             _logger.LogWarning(
-                "Xlsx workbook '{Filename}' with ContentType '{ContentType}' unpacks to more than {MaxUncompressedBytes} bytes.",
-                request.FileName,
+                "Xlsx workbook {AttachmentId} with ContentType '{ContentType}' unpacks to more than {MaxUncompressedBytes} bytes.",
+                request.AttachmentId,
                 request.ContentType,
                 _maxUncompressedBytes
             );
@@ -60,8 +60,8 @@ public class XlsxDocumentConverter : IDocumentConverter
         if (conversionResult.ErrorType == OfficeConversionResultErrorType.TooLong)
         {
             _logger.LogWarning(
-                "Converting xlsx workbook '{Filename}' with ContentType '{ContentType}' to Markdown would exceed the limit for MaxEstimatedTokens ({MaxEstimatedTokens}).",
-                request.FileName,
+                "Converting xlsx workbook {AttachmentId} with ContentType '{ContentType}' to Markdown would exceed the limit for MaxEstimatedTokens ({MaxEstimatedTokens}).",
+                request.AttachmentId,
                 request.ContentType,
                 request.MaxEstimatedTokens
             );
@@ -71,8 +71,8 @@ public class XlsxDocumentConverter : IDocumentConverter
 
         _logger.LogWarning(
             conversionResult.Exception,
-            "Xlsx workbook '{Filename}' with ContentType '{ContentType}' is unreadable.",
-            request.FileName,
+            "Xlsx workbook {AttachmentId} with ContentType '{ContentType}' is unreadable.",
+            request.AttachmentId,
             request.ContentType
         );
 
@@ -89,8 +89,8 @@ public class XlsxDocumentConverter : IDocumentConverter
         }
 
         _logger.LogWarning(
-            "Converting xlsx workbook '{Filename}' wrote {WrittenTextCharacters} of the visible sheets' {SourceTextCharacters} text characters. Find which cells the converter skips, using a copy of the workbook without sensitive content.",
-            request.FileName,
+            "Converting xlsx workbook {AttachmentId} wrote {WrittenTextCharacters} of the visible sheets' {SourceTextCharacters} text characters. Find which cells the converter skips, using a copy of the workbook without sensitive content.",
+            request.AttachmentId,
             conversionResult.WrittenTextCharacters,
             conversionResult.SourceTextCharacters
         );

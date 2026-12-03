@@ -27,16 +27,16 @@ public class PdfDocumentConverter : IDocumentConverter
             {
                 _logger.LogWarning(
                     result.Exception,
-                    "PDF file '{Filename}' with ContentType '{ContentType}' is unreadable.",
-                    request.FileName,
+                    "PDF file {AttachmentId} with ContentType '{ContentType}' is unreadable.",
+                    request.AttachmentId,
                     request.ContentType
                 );
                 return new ConversionResult.Rejected(ConversionRejections.ErrorParsingPdf);
             }
 
             _logger.LogWarning(
-                "Converting PDF file '{Filename}' with ContentType '{ContentType}' to Markdown exceeded the limit for MaxEstimatedTokens ({MaxEstimatedTokens}).",
-                request.FileName,
+                "Converting PDF file {AttachmentId} with ContentType '{ContentType}' to Markdown exceeded the limit for MaxEstimatedTokens ({MaxEstimatedTokens}).",
+                request.AttachmentId,
                 request.ContentType,
                 request.MaxEstimatedTokens
             );

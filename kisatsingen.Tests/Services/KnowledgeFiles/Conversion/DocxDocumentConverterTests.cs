@@ -24,7 +24,7 @@ public sealed class DocxDocumentConverterTests
 
     private static Task<ConversionResult> ConvertAsync(byte[] docx, int maxEstimatedTokens = GenerousTokenCap, long maxFileBytes = OneMegabyte) =>
         CreateConverter(maxFileBytes).ConvertAsync(
-            new ConversionRequest("dokument.docx", AttachmentContentTypes.Docx.ContentType, new MemoryStream(docx), maxEstimatedTokens),
+            new ConversionRequest(Guid.NewGuid(), "dokument.docx", AttachmentContentTypes.Docx.ContentType, new MemoryStream(docx), maxEstimatedTokens),
             CancellationToken.None);
 
     private static async Task<string> ConvertToMarkdownAsync(byte[] docx) =>

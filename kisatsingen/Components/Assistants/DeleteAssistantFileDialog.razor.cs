@@ -76,10 +76,9 @@ public sealed partial class DeleteAssistantFileDialog : ComponentBase
         }
 
         Logger.LogInformation(
-            "User {UserId} deleted file {FileId} named {FileName} from {Visibility} assistant {AssistantId} owned by {OwnerId} (by owner: {IsOwner})",
+            "User {UserId} deleted file {FileId} from {Visibility} assistant {AssistantId} owned by {OwnerId} (by owner: {IsOwner})",
             userId,
             file.Id,
-            file.FileName,
             Assistant.Visibility,
             Assistant.Id,
             Assistant.OwnerId,

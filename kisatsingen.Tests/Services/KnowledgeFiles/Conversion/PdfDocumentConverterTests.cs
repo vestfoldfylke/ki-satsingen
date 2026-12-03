@@ -16,7 +16,7 @@ public sealed class PdfDocumentConverterTests
 
     private static Task<ConversionResult> ConvertAsync(byte[] pdf, int maxEstimatedTokens = GenerousTokenCap, CancellationToken ct = default) =>
         new PdfDocumentConverter(NullLogger<PdfDocumentConverter>.Instance).ConvertAsync(
-            new ConversionRequest("dokument.pdf", AttachmentContentTypes.Pdf.ContentType, new MemoryStream(pdf), maxEstimatedTokens),
+            new ConversionRequest(Guid.NewGuid(), "dokument.pdf", AttachmentContentTypes.Pdf.ContentType, new MemoryStream(pdf), maxEstimatedTokens),
             ct);
 
     [Fact]

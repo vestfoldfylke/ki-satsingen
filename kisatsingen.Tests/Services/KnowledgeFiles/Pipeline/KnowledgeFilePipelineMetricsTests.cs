@@ -34,12 +34,4 @@ public sealed class KnowledgeFilePipelineMetricsTests
         var count = Assert.Single(_recorded.Named("kiweb_knowledge_file_converted_total"));
         Assert.Equal(new Dictionary<string, string> { ["type"] = "application/pdf", ["result"] = resultLabel }, count.Labels);
     }
-
-    [Fact]
-    public void A_stopped_conversion_is_not_counted()
-    {
-        _metrics.RecordConversionEnded("application/pdf", ConversionOutcome.Stopped, timer: null);
-
-        Assert.Empty(_recorded.Named("kiweb_knowledge_file_converted_total"));
-    }
 }

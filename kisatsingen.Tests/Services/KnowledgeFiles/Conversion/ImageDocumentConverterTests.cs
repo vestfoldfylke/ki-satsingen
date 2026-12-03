@@ -24,7 +24,7 @@ public sealed class ImageDocumentConverterTests
         ConvertAsync(new MemoryStream(image), type, ct);
 
     private Task<ConversionResult> ConvertAsync(Stream image, AttachmentType type, CancellationToken ct = default) =>
-        Converter.ConvertAsync(new ConversionRequest("bilde.png", type.ContentType, image, MaxEstimatedTokens: 1_000), ct);
+        Converter.ConvertAsync(new ConversionRequest(Guid.NewGuid(), "bilde.png", type.ContentType, image, MaxEstimatedTokens: 1_000), ct);
 
     private static ChatResponse Answer(string text, ChatFinishReason? finishReason = null, UsageDetails? usage = null) =>
         new(new ChatMessage(ChatRole.Assistant, text)) { FinishReason = finishReason ?? ChatFinishReason.Stop, Usage = usage };

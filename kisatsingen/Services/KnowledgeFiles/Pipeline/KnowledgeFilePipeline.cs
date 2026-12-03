@@ -80,12 +80,11 @@ public sealed class KnowledgeFilePipeline(
         await slots.WaitAsync(ct);
         metrics.Observe(slotWait);
 
-        // With no ended log after it, this names the file when a conversion
-        // brings down the process or never returns.
+        // With no ended log after it, this identifies the file when a
+        // conversion brings down the process or never returns.
         logger.LogInformation(
-            "Converting attachment {AttachmentId} '{FileName}' ({ContentType}, {SizeBytes} bytes) started.",
+            "Converting attachment {AttachmentId} ({ContentType}, {SizeBytes} bytes) started.",
             attachment.AttachmentId,
-            attachment.FileName,
             attachment.Type.ContentType,
             attachment.SizeBytes);
 
@@ -101,7 +100,7 @@ public sealed class KnowledgeFilePipeline(
             conversion = await Task.Run(async () =>
             {
                 await using var content = storage.OpenRead(attachment.File);
-                var request = new ConversionRequest(attachment.FileName, attachment.Type.ContentType, content, maxEstimatedTokens);
+                var request = new ConversionRequest(attachment.AttachmentId, attachment.FileName, attachment.Type.ContentType, content, maxEstimatedTokens);
                 return await converter.ConvertAsync(request, timeout.Token);
             }, CancellationToken.None);
 
@@ -129,20 +128,19 @@ public sealed class KnowledgeFilePipeline(
         }
     }
 
-    // With the file name, so a user's complaint about a file can be found.
     private void LogConversionEnded(ReadyAttachment attachment, ConversionOutcome outcome, ConversionResult? conversion, TimeSpan elapsed)
     {
-        const string messageTemplate = "Converting attachment {AttachmentId} '{FileName}' ({ContentType}, {SizeBytes} bytes) ended as {Outcome} after {ElapsedMilliseconds} ms";
+        const string messageTemplate = "Converting attachment {AttachmentId} ({ContentType}, {SizeBytes} bytes) ended as {Outcome} after {ElapsedMilliseconds} ms";
         var level = outcome is ConversionOutcome.TimedOut or ConversionOutcome.Failed ? LogLevel.Warning : LogLevel.Information;
         var elapsedMilliseconds = (long)elapsed.TotalMilliseconds;
 
         if (conversion is ConversionResult.Rejected rejected)
         {
-            logger.Log(level, messageTemplate + ": {RejectionReason}", attachment.AttachmentId, attachment.FileName, attachment.Type.ContentType, attachment.SizeBytes, outcome, elapsedMilliseconds, rejected.Reason);
+            logger.Log(level, messageTemplate + ": {RejectionReason}", attachment.AttachmentId, attachment.Type.ContentType, attachment.SizeBytes, outcome, elapsedMilliseconds, rejected.Reason);
             return;
         }
 
-        logger.Log(level, messageTemplate + ".", attachment.AttachmentId, attachment.FileName, attachment.Type.ContentType, attachment.SizeBytes, outcome, elapsedMilliseconds);
+        logger.Log(level, messageTemplate + ".", attachment.AttachmentId, attachment.Type.ContentType, attachment.SizeBytes, outcome, elapsedMilliseconds);
     }
 
     // A file is usable without a summary, so a summarizer that fails costs the
