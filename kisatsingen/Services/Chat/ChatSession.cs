@@ -5,6 +5,7 @@ using kisatsingen.Data.Entities;
 using kisatsingen.Data.Repositories;
 using kisatsingen.Services.KnowledgeFiles.Pipeline;
 using kisatsingen.Services.KnowledgeFiles.Reading;
+using kisatsingen.Services.Usage;
 using Microsoft.JSInterop;
 using Vestfold.Extensions.Metrics.Services;
 
@@ -25,6 +26,7 @@ public sealed class ChatSession : IAsyncDisposable
     private readonly IKnowledgeFileRepository _knowledgeFileRepository;
     private readonly IKnowledgeFileReader _knowledgeFileReader;
     private readonly IAssistantRepository _assistantRepository;
+    private readonly UsageQuota _usageQuota;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<ChatSession> _logger;
 
@@ -96,6 +98,7 @@ public sealed class ChatSession : IAsyncDisposable
         KnowledgeFileToolFactory knowledgeFileTools,
         SearchWebToolFactory searchWebTools,
         IAssistantRepository assistantRepository,
+        UsageQuota usageQuota,
         TimeProvider timeProvider)
     {
         _authenticationService = authenticationService;
@@ -109,6 +112,7 @@ public sealed class ChatSession : IAsyncDisposable
         _knowledgeFileRepository = knowledgeFileRepository;
         _knowledgeFileReader = knowledgeFileReader;
         _assistantRepository = assistantRepository;
+        _usageQuota = usageQuota;
         _timeProvider = timeProvider;
         _logger = logger;
         IsWebSearchAvailable = searchWebTools.IsAvailable;
@@ -129,7 +133,31 @@ public sealed class ChatSession : IAsyncDisposable
     // Null when the chat has no assistant the user can use.
     public Guid? AssistantId => _assistant?.Id;
 
-    public bool CanSend => !IsBusy && _chatState is ChatState.New or ChatState.Saved;
+    public bool CanSend => !IsBusy && !IsUsageQuotaExhausted && _chatState is ChatState.New or ChatState.Saved;
+
+    // Null until the first read succeeds, so a user is never refused on a
+    // status the session does not have.
+    public UsageQuotaStatus? UsageQuotaStatus { get; private set; }
+
+    public bool IsUsageQuotaExhausted => UsageQuotaStatus?.Level is UsageQuotaLevel.Exhausted;
+
+    // A failed read keeps the last status: the limit is about fairness, and a
+    // database hiccup should not stop the chat.
+    public async Task RefreshUsageQuotaAsync()
+    {
+        var userObjectId = await _authenticationService.RequireUserObjectIdentifierAsync();
+
+        try
+        {
+            UsageQuotaStatus = await _usageQuota.GetStatusAsync(userObjectId, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Could not read the usage quota status, so the last one read is kept until the next read succeeds");
+        }
+
+        Notify();
+    }
 
     public IReadOnlyList<KnowledgeFileMetadata> ChatFiles => _chatFiles;
 
@@ -281,6 +309,7 @@ public sealed class ChatSession : IAsyncDisposable
         IsWebSearchOn = IsWebSearchAvailable && _turns.LastOrDefault() is { IsWebSearchAllowed: true };
 
         Notify();
+        await RefreshUsageQuotaAsync();
     }
 
     public Task StartNewPlainChatAsync() => StartNewChatAsync(assistant: null, assistantFiles: []);
@@ -309,6 +338,7 @@ public sealed class ChatSession : IAsyncDisposable
         _assistant = assistant;
         _assistantFiles = assistantFiles;
         Notify();
+        await RefreshUsageQuotaAsync();
     }
 
     // Ignored unless the chat is with this assistant, so an edit never gives a chat

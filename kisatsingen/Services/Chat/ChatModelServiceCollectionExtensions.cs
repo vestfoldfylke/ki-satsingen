@@ -1,6 +1,7 @@
 using System.ClientModel;
 using System.ClientModel.Primitives;
 using kisatsingen.AIFunctions;
+using kisatsingen.Services.Usage;
 using Microsoft.Extensions.AI;
 using OpenAI;
 using OpenAI.Responses;
@@ -30,6 +31,7 @@ internal static class ChatModelServiceCollectionExtensions
             "Mistrals kraftigste modell. Velg den når oppgaven er sammensatt, har flere deler eller krever mye informasjon. Kan være mer enn du trenger til enkle spørsmål.",
         Provider = ModelProviders.Mistral,
         ModelId = "mistral-large-4",
+        QuotaRates = ModelQuotaRates.MistralLarge,
         ContextWindowTokens = 1_000_000
     };
 
@@ -41,6 +43,7 @@ internal static class ChatModelServiceCollectionExtensions
         LongDescription = "Mistrals mest effektive modell. Passer til skriving, spørsmål og annet rutinearbeid.",
         Provider = ModelProviders.Mistral,
         ModelId = "mistral-small-2603",
+        QuotaRates = ModelQuotaRates.MistralSmall,
         ContextWindowTokens = 256_000
     };
 
@@ -52,6 +55,7 @@ internal static class ChatModelServiceCollectionExtensions
         LongDescription = "Til alt fra utkast, omskriving og oppsummering til sammensatte oppgaver med flere deler.",
         Provider = ModelProviders.OpenAI,
         ModelId = "gpt-6-luna",
+        QuotaRates = ModelQuotaRates.GptLuna,
         ContextWindowTokens = 1_000_000
     };
 

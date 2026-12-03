@@ -413,6 +413,7 @@ internal sealed class TurnRunner
                 provider: model.Provider,
                 modelId: model.ModelId,
                 usage: usage,
+                quotaRates: model.QuotaRates,
                 status: attempt.Turn.Status);
             await _userUsageRepository.InsertUsageRecordAsync(newRecord, CancellationToken.None);
         }
@@ -433,11 +434,12 @@ internal sealed class TurnRunner
     // turn's own row, so searches finished before a stop are recorded.
     private async Task InsertWebSearchUsageRecordAsync(TurnRow row, TurnAttempt attempt)
     {
-        if (row.WebSearch?.Quota is not { } quota)
+        if (row.WebSearch is not { } webSearch)
         {
             return;
         }
 
+        var quota = webSearch.Quota;
         var usage = quota.Usage;
         if (usage is null && quota.BilledSearches == 0)
         {
@@ -452,9 +454,11 @@ internal sealed class TurnRunner
                 chatId: row.ChatId,
                 turnId: attempt.Turn.Id,
                 assistantId: row.AssistantId,
-                provider: quota.Provider,
-                modelId: quota.ModelId,
+                provider: webSearch.Model.Provider,
+                modelId: webSearch.Model.ModelId,
                 usage: usage ?? new MessageUsage(InputTokens: null, OutputTokens: null),
+                quotaRates: webSearch.Model.QuotaRates,
+                quotaUnitsPerWebSearch: webSearch.Model.QuotaUnitsPerWebSearch,
                 webSearchCount: quota.BilledSearches);
             await _userUsageRepository.InsertUsageRecordAsync(newRecord, CancellationToken.None);
         }

@@ -7,7 +7,9 @@ using kisatsingen.Services.Chat;
 using kisatsingen.Services.KnowledgeFiles.Conversion;
 using kisatsingen.Services.KnowledgeFiles.Pipeline;
 using kisatsingen.Services.KnowledgeFiles.Reading;
+using kisatsingen.Services.Usage;
 using kisatsingen.Tests.Services.Attachments;
+using kisatsingen.Tests.Services.Usage;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.AI;
@@ -29,6 +31,8 @@ namespace kisatsingen.Tests.Services.Chat;
 internal sealed class ChatSessionHarness : IAsyncDisposable
 {
     public static readonly Guid OwnerUnderTest = Guid.Parse("11111111-1111-1111-1111-111111111111");
+
+    public const long UsageQuotaLimitUnderTest = 1_000;
 
     public FakeAuthenticationService Authentication { get; } = new();
     public FakeChatRepository Repository { get; } = new();
@@ -74,6 +78,7 @@ internal sealed class ChatSessionHarness : IAsyncDisposable
             new KnowledgeFileToolFactory(new KnowledgeFileReader(KnowledgeFiles), new KnowledgeFileToolOptions()),
             new SearchWebToolFactory(webSearchModel, NullLogger<SearchWebToolFactory>.Instance),
             Assistants,
+            new UsageQuota(UserUsageRepository, new UsageQuotaOptions { DefaultLimitQuotaUnits = UsageQuotaLimitUnderTest }, Clock),
             Clock);
     }
 
@@ -271,21 +276,17 @@ internal sealed class FakeUserUsageRepository : IUserUsageRepository
         return Task.CompletedTask;
     }
 
-    // Only inserts are under test; the queries are stubbed to satisfy the interface.
-    public Task<UsageSummary> GetTotalsAsync(Guid userId, DateTimeOffset? since, CancellationToken ct = default) =>
-        Task.FromResult(UsageSummary.Empty);
+    // The user's spend this period, whatever the cutoff: the period is
+    // UsageQuotaPeriod's to test, not the session's.
+    public long QuotaUnitsSpent { get; set; }
 
-    public Task<IReadOnlyList<UsageTimeBucket>> GetTimeSeriesAsync(Guid userId, DateTimeOffset? since, UsageBucket bucket, CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<UsageTimeBucket>>([]);
+    // Lets a test simulate the status read failing.
+    public Exception? QuotaUnitsReadFailure { get; set; }
 
-    public Task<IReadOnlyList<UsageByKey<string>>> GetUsageByProviderAsync(Guid userId, DateTimeOffset? since, CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<UsageByKey<string>>>([]);
-
-    public Task<IReadOnlyList<UsageByKey<TurnStatus>>> GetUsageByStatusAsync(Guid userId, DateTimeOffset? since, CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<UsageByKey<TurnStatus>>>([]);
-
-    public Task<IReadOnlyList<UsageByKey<string>>> GetUsageByModelAsync(Guid userId, DateTimeOffset? since, CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<UsageByKey<string>>>([]);
+    public Task<long> GetQuotaUnitsSinceAsync(Guid userId, DateTimeOffset since, CancellationToken ct = default) =>
+        QuotaUnitsReadFailure is not null
+            ? Task.FromException<long>(QuotaUnitsReadFailure)
+            : Task.FromResult(QuotaUnitsSpent);
 }
 
 internal sealed class FakeChatClient : IChatClient
@@ -380,6 +381,7 @@ internal sealed class FakeChatModelCatalog : IChatModelCatalog
         LongDescription = $"{displayName}, at length",
         Provider = "test",
         ModelId = $"{key}-wire-id",
+        QuotaRates = TestQuotaRates.OnePerToken,
         ContextWindowTokens = 128_000
     };
 }

@@ -130,6 +130,6 @@ internal sealed class ImageDocumentConverter(ImageConversionModel model, ILogger
             estimatedOutputTokens: null,
             cachedInputTokens: details?.CachedInputTokenCount,
             reasoningTokens: details?.ReasoningTokenCount) is { } usage
-            ? new ConversionTokenUsage(model.Provider, model.ModelId, usage)
+            ? new ConversionTokenUsage(model.Provider, model.ModelId, usage, model.QuotaRates)
             : null;
 }

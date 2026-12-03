@@ -2,6 +2,7 @@ using System.ClientModel;
 using System.ClientModel.Primitives;
 using System.Text.Json;
 using kisatsingen.Services.Chat;
+using kisatsingen.Tests.Services.Usage;
 using Microsoft.Extensions.AI;
 using OpenAI;
 using Xunit;
@@ -86,6 +87,7 @@ public sealed class ToolResultReplayTests
         LongDescription = "long",
         Provider = "test",
         ModelId = "wire-id",
+        QuotaRates = TestQuotaRates.OnePerToken,
         ContextWindowTokens = 128_000
     };
 

@@ -1,4 +1,5 @@
 using kisatsingen.Services.Chat;
+using kisatsingen.Tests.Services.Usage;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.JSInterop;
@@ -105,6 +106,7 @@ public sealed class TurnStreamerTests
         LongDescription = "long",
         Provider = "test",
         ModelId = "wire-id",
+        QuotaRates = TestQuotaRates.OnePerToken,
         ContextWindowTokens = 128_000
     };
 

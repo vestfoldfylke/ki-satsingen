@@ -1,5 +1,6 @@
 using System.Text.Json;
 using kisatsingen.AIFunctions.WebSearch;
+using kisatsingen.Tests.Services.Usage;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -17,12 +18,12 @@ namespace kisatsingen.Tests.AIFunctions.WebSearch;
 public sealed class SearchWebToolTests
 {
     private readonly FakeSearchClient _client = new();
-    private readonly WebSearchQuota _quota = new("openai", "search-under-test");
+    private readonly WebSearchQuota _quota = new();
     private readonly WarningCapture _logger = new();
 
     private AIFunction Tool(bool isWebSearchAllowed = true) =>
         SearchWebTool.Create(
-            new WebSearchModel("openai", "search-under-test", _client, new ChatOptions()),
+            new WebSearchModel("openai", "search-under-test", TestQuotaRates.OnePerToken, TestQuotaRates.OnePerWebSearch, _client, new ChatOptions()),
             _quota,
             isWebSearchAllowed: isWebSearchAllowed,
             logger: _logger);

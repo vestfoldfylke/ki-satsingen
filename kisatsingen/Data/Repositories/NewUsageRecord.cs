@@ -1,6 +1,7 @@
 using kisatsingen.Data.Entities;
 using kisatsingen.Services.Chat;
 using kisatsingen.Services.KnowledgeFiles.Conversion;
+using kisatsingen.Services.Usage;
 
 namespace kisatsingen.Data.Repositories;
 
@@ -17,6 +18,7 @@ public sealed record NewUsageRecord
         string provider,
         string modelId,
         MessageUsage usage,
+        long? quotaUnits,
         TurnStatus? status,
         int? webSearchCount)
     {
@@ -28,6 +30,7 @@ public sealed record NewUsageRecord
         Provider = provider;
         ModelId = modelId;
         Usage = usage;
+        QuotaUnits = quotaUnits;
         Status = status;
         WebSearchCount = webSearchCount;
     }
@@ -40,6 +43,7 @@ public sealed record NewUsageRecord
     public string Provider { get; }
     public string ModelId { get; }
     public MessageUsage Usage { get; }
+    public long? QuotaUnits { get; }
     public TurnStatus? Status { get; }
     public int? WebSearchCount { get; }
 
@@ -51,6 +55,7 @@ public sealed record NewUsageRecord
         string provider,
         string modelId,
         MessageUsage usage,
+        UsageQuotaRates quotaRates,
         TurnStatus status) =>
         new(
             kind: UsageKind.ChatTurn,
@@ -61,6 +66,7 @@ public sealed record NewUsageRecord
             provider: provider,
             modelId: modelId,
             usage: usage,
+            quotaUnits: quotaRates.CalculateQuotaUnits(usage),
             status: status,
             webSearchCount: null);
 
@@ -75,6 +81,7 @@ public sealed record NewUsageRecord
             provider: tokenUsage.Provider,
             modelId: tokenUsage.ModelId,
             usage: tokenUsage.Usage,
+            quotaUnits: tokenUsage.QuotaRates.CalculateQuotaUnits(tokenUsage.Usage),
             status: null,
             webSearchCount: null);
 
@@ -88,6 +95,7 @@ public sealed record NewUsageRecord
             provider: tokenUsage.Provider,
             modelId: tokenUsage.ModelId,
             usage: tokenUsage.Usage,
+            quotaUnits: tokenUsage.QuotaRates.CalculateQuotaUnits(tokenUsage.Usage),
             status: null,
             webSearchCount: null);
 
@@ -101,8 +109,15 @@ public sealed record NewUsageRecord
         string provider,
         string modelId,
         MessageUsage usage,
-        int webSearchCount) =>
-        new(
+        UsageQuotaRates quotaRates,
+        decimal quotaUnitsPerWebSearch,
+        int webSearchCount)
+    {
+        // The search model's tokens plus the search tool's fee per search. Never
+        // null: a row can have billed searches without token counts.
+        var quotaUnits = (quotaRates.CalculateQuotaUnits(usage) ?? 0) + (long)Math.Round(webSearchCount * quotaUnitsPerWebSearch);
+
+        return new(
             kind: UsageKind.WebSearch,
             userId: userId,
             chatId: chatId,
@@ -111,6 +126,8 @@ public sealed record NewUsageRecord
             provider: provider,
             modelId: modelId,
             usage: usage,
+            quotaUnits: quotaUnits,
             status: null,
             webSearchCount: webSearchCount);
+    }
 }

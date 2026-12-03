@@ -1,4 +1,5 @@
 using System.ClientModel;
+using kisatsingen.Services.Usage;
 using Microsoft.Extensions.AI;
 using OpenAI;
 
@@ -6,8 +7,15 @@ namespace kisatsingen.Services.KnowledgeFiles.Conversion;
 
 // The model images are read with. Fixed, since a file is converted once and an
 // assistant's files have no chat model. Kept apart from the chat models, so
-// swapping it or its provider touches only this file.
-internal sealed record ImageConversionModel(string Provider, string ModelId, IChatClient Client, ChatOptions Options, long MaxImageBytes)
+// swapping it or its provider touches only this file, and ModelQuotaRates if
+// the new model has no rates there yet.
+internal sealed record ImageConversionModel(
+    string Provider,
+    string ModelId,
+    UsageQuotaRates QuotaRates,
+    IChatClient Client,
+    ChatOptions Options,
+    long MaxImageBytes)
 {
     private const string CredentialConfigurationPath = "ImageConversion:MistralApiKey";
     private const string MistralSmallModelId = "mistral-small-2603";
@@ -44,6 +52,6 @@ internal sealed record ImageConversionModel(string Provider, string ModelId, ICh
             Reasoning = new ReasoningOptions { Effort = ReasoningEffort.None },
         };
 
-        return new ImageConversionModel(ModelProviders.Mistral, MistralSmallModelId, client, options, MistralMaxImageBytes);
+        return new ImageConversionModel(ModelProviders.Mistral, MistralSmallModelId, ModelQuotaRates.MistralSmall, client, options, MistralMaxImageBytes);
     }
 }

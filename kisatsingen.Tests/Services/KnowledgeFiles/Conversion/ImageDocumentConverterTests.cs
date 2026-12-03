@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using kisatsingen.Services.Attachments;
 using kisatsingen.Services.Chat;
 using kisatsingen.Services.KnowledgeFiles.Conversion;
+using kisatsingen.Tests.Services.Usage;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
@@ -17,7 +18,7 @@ public sealed class ImageDocumentConverterTests
     private readonly FakeVisionClient _client = new();
 
     private ImageDocumentConverter Converter =>
-        new(new ImageConversionModel("Mistral AI", "mistral-small-under-test", _client, new ChatOptions(), MaxImageBytes), NullLogger<ImageDocumentConverter>.Instance);
+        new(new ImageConversionModel("Mistral AI", "mistral-small-under-test", TestQuotaRates.OnePerToken, _client, new ChatOptions(), MaxImageBytes), NullLogger<ImageDocumentConverter>.Instance);
 
     private Task<ConversionResult> ConvertAsync(byte[] image, AttachmentType type, CancellationToken ct = default) =>
         ConvertAsync(new MemoryStream(image), type, ct);
@@ -80,7 +81,7 @@ public sealed class ImageDocumentConverterTests
 
         var result = await ConvertAsync(Png(1024, 768), AttachmentContentTypes.Png);
 
-        Assert.Equal(new ConversionTokenUsage("Mistral AI", "mistral-small-under-test", new MessageUsage(1_500, 200)), result.TokenUsage);
+        Assert.Equal(new ConversionTokenUsage("Mistral AI", "mistral-small-under-test", new MessageUsage(1_500, 200), TestQuotaRates.OnePerToken), result.TokenUsage);
     }
 
     [Fact]

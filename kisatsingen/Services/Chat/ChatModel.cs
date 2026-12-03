@@ -1,3 +1,5 @@
+using kisatsingen.Services.Usage;
+
 namespace kisatsingen.Services.Chat;
 
 // Safe to render: holds no client, so the picker never touches a provider
@@ -19,6 +21,8 @@ public sealed record ChatModel
     // Applied only when the client is built, never also as ChatOptions.ModelId;
     // see ChatModelServiceCollectionExtensions.OpenAiCompatible.
     public required string ModelId { get; init; }
+
+    public required UsageQuotaRates QuotaRates { get; init; }
 
     public required int ContextWindowTokens { get; init; }
 

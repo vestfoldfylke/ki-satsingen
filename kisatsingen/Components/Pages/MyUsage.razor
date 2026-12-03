@@ -1,38 +1,26 @@
 @page "/Usage"
 @using kisatsingen.Components.Usage
-@using kisatsingen.Components.Usage.Charts
 
 <div class="usage-page page-centered">
-    <div class="usage-range-selector">
-        <UsageRangeSelector Current="Range" CurrentChanged="OnRangeChanged" />
-    </div>
+    <h1 class="ds-heading" data-size="md">Mitt forbruk</h1>
 
-    @if (LoadError is not null)
+    @if (QuotaLoadError is not null)
     {
         <div class="ds-alert" data-color="danger" role="alert">
-            <p class="ds-paragraph">@LoadError</p>
-            <button type="button" class="ds-button" data-variant="secondary" data-size="sm" @onclick="ReloadAsync">
-                Prøv på nytt
-            </button>
+            <p class="ds-paragraph">@QuotaLoadError</p>
         </div>
     }
+    else if (QuotaStatus is not null)
+    {
+        <UsageQuotaMeter Status="QuotaStatus" />
 
-    <h1 class="ds-heading" data-size="md">Mitt forbruk</h1>
-    <TotalUsage
-        TotalInputTokenUsage="Totals.TotalInputTokens"
-        TotalOutputTokenUsage="Totals.TotalOutputTokens"
-        TotalEstimatedInputTokenUsage="Totals.TotalEstimatedInputTokens"
-        TotalEstimatedOutputTokenUsage="Totals.TotalEstimatedOutputTokens"
-        TotalCachedInputTokenUsage="Totals.TotalCachedInputTokens"
-        TotalReasoningTokenUsage="Totals.TotalReasoningTokens"
-        TotalConversionTokenUsage="Totals.TotalConversionTokens"
-        TotalWebSearches="Totals.TotalWebSearches" />
-
-    <div class="usage-chart-row">
-        <ProviderUsageChart Breakdown="ProviderBreakdown" @key="(nameof(ProviderBreakdown), ProviderBreakdown)" />
-        <ModelUsageChart Breakdown="ModelBreakdown" @key="(nameof(ModelBreakdown), ModelBreakdown)" />
-        <TurnStatusChart Breakdown="StatusBreakdown" @key="(nameof(StatusBreakdown), StatusBreakdown)" />
-    </div>
-
-    <UsageOverTimeChart Series="TimeSeries" Bucket="Range.Bucket()" @key="(nameof(TimeSeries), TimeSeries)" />
+        <section class="usage-tips" aria-labelledby="usage-tips-heading">
+            <h2 id="usage-tips-heading" class="ds-heading" data-size="xs">Slik varer bruksgrensen lenger</h2>
+            <ul class="ds-list">
+                <li>Nettsøk bruker mest. Slå det på bare når du trenger informasjon fra nettet.</li>
+                <li>Skriv tydelige spørsmål med det KI-en trenger å vite. Da trenger du færre runder fram og tilbake.</li>
+                <li>Start en ny samtale når du begynner på noe nytt. Da slipper KI-en å lese gammelt innhold som ikke er relevant lenger.</li>
+            </ul>
+        </section>
+    }
 </div>

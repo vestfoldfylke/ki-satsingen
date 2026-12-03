@@ -4,6 +4,7 @@ using kisatsingen.AIFunctions.WebSearch;
 using kisatsingen.Data.Entities;
 using kisatsingen.Services.Chat;
 using kisatsingen.Tests.AIFunctions.WebSearch;
+using kisatsingen.Tests.Services.Usage;
 using Microsoft.Extensions.AI;
 using Xunit;
 using AiMessage = Microsoft.Extensions.AI.ChatMessage;
@@ -33,7 +34,7 @@ public sealed class ChatSessionWebSearchTests
     };
 
     private ChatSessionHarness HarnessWithSearch() =>
-        new(new WebSearchModel("OpenAI", "search-under-test", _searchClient, new ChatOptions()));
+        new(new WebSearchModel("OpenAI", "search-under-test", TestQuotaRates.OnePerToken, TestQuotaRates.OnePerWebSearch, _searchClient, new ChatOptions()));
 
     [Theory]
     [InlineData(true)]

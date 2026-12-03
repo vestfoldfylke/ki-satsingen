@@ -1,4 +1,5 @@
 using kisatsingen.Services.Chat;
+using kisatsingen.Tests.Services.Usage;
 using Microsoft.Extensions.AI;
 using Xunit;
 using AiMessage = Microsoft.Extensions.AI.ChatMessage;
@@ -121,6 +122,7 @@ public sealed class ContextWindowTests
         LongDescription = "long",
         Provider = "test",
         ModelId = "wire-id",
+        QuotaRates = TestQuotaRates.OnePerToken,
         ContextWindowTokens = contextWindowTokens
     };
 }

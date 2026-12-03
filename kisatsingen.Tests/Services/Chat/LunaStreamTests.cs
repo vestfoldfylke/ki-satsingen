@@ -1,6 +1,7 @@
 using System.ClientModel.Primitives;
 using System.Text;
 using kisatsingen.Services.Chat;
+using kisatsingen.Tests.Services.Usage;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -22,6 +23,7 @@ public sealed class LunaStreamTests
         LongDescription = "long",
         Provider = "test",
         ModelId = ModelUnderTest,
+        QuotaRates = TestQuotaRates.OnePerToken,
         ContextWindowTokens = 128_000
     };
 

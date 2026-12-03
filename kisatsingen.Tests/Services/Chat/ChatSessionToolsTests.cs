@@ -1,6 +1,7 @@
 using kisatsingen.AIFunctions.WebSearch;
 using kisatsingen.Data.Entities;
 using kisatsingen.Tests.AIFunctions.WebSearch;
+using kisatsingen.Tests.Services.Usage;
 using Microsoft.Extensions.AI;
 using Xunit;
 
@@ -73,7 +74,7 @@ public sealed class ChatSessionToolsTests
     }
 
     private static ChatSessionHarness HarnessWithSearch() =>
-        new(new WebSearchModel("OpenAI", "search-under-test", new FakeSearchClient(), new ChatOptions()));
+        new(new WebSearchModel("OpenAI", "search-under-test", TestQuotaRates.OnePerToken, TestQuotaRates.OnePerWebSearch, new FakeSearchClient(), new ChatOptions()));
 
     private static Assistant NewAssistant(bool isFileGenerationEnabled = false, bool isWebSearchEnabled = false) => new()
     {

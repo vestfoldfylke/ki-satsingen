@@ -7,9 +7,16 @@
         <div aria-live="polite">
             @if (Notice is { } notice)
             {
-                <p class="ds-alert ds-paragraph composer-notice" data-size="sm" data-color="@notice.Color">
-                    @notice.Text
-                </p>
+                <div class="ds-alert composer-notice" data-size="sm" data-color="@notice.Color">
+                    <p class="ds-paragraph">@notice.Text</p>
+                    <div class="composer-notice-actions">
+                        <a class="ds-button" data-variant="secondary" data-size="sm" href="@notice.Link.Href">@notice.Link.Text</a>
+                        @if (notice.DismissText is { } dismissText)
+                        {
+                            <button class="ds-button" data-variant="tertiary" data-size="sm" type="button" @onclick="() => DismissNotice(notice)">@dismissText</button>
+                        }
+                    </div>
+                </div>
             }
         </div>
 
