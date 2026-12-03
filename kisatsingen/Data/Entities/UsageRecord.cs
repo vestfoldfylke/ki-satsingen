@@ -19,8 +19,8 @@ public sealed class UsageRecord
     public required UsageKind Kind { get; init; }
     public required Guid UserId { get; init; }
 
-    // The user's company and department in Entra ID when the row was written,
-    // so spend stays with the department that had it after the user moves.
+    // The user's company and department from Entra ID, kept with the row so
+    // spend stays with the department that had it after the user moves.
     // Null on rows written before these columns existed, when the user has no
     // value in Entra ID, and when the Graph lookup failed.
     public string? Company { get; init; }

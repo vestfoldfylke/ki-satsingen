@@ -1,8 +1,11 @@
 using kisatsingen.Data;
 using kisatsingen.Data.Entities;
 using kisatsingen.Data.Repositories;
+using kisatsingen.Services;
 using kisatsingen.Services.Chat;
+using kisatsingen.Tests.Services;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace kisatsingen.Tests.Data.Repositories;
@@ -13,13 +16,19 @@ public sealed class UserUsageRepositoryTests(PostgresFixture fixture) : IAsyncLi
     private static readonly Guid UserId = Guid.Parse("11111111-1111-1111-1111-111111111111");
     private static readonly Guid OtherUserId = Guid.Parse("22222222-2222-2222-2222-222222222222");
 
+    private readonly UserInfoCache _userInfoCache = new(new FakeGraphService());
+
     private IDbContextFactory<AppDbContext> Factory => fixture.Factory;
 
-    private UserUsageRepository Repo => new(Factory);
+    private UserUsageRepository Repo => new(Factory, _userInfoCache, NullLogger<UserUsageRepository>.Instance);
 
     public Task InitializeAsync() => fixture.ResetAsync();
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public Task DisposeAsync()
+    {
+        _userInfoCache.Dispose();
+        return Task.CompletedTask;
+    }
 
     // Seeds a row at an exact timestamp, which the repository's
     // InsertUsageRecordAsync (always now) can't.
