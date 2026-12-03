@@ -214,7 +214,7 @@ public sealed class KnowledgeFileToolContractTests
     {
         var result = await ReadCsvAsync(Arguments(("fileId", FileId.ToString()), ("startLine", 2), ("endLine", 3)), maxReadTokens: 7);
 
-        Assert.Contains(KnowledgeFileToolTexts.ReadContinuation(nextLine: 3, endLine: 3), result);
+        Assert.Contains(KnowledgeFileToolTexts.ReadContinuationCsv(nextLine: 3, endLine: 3), result);
     }
 
     [Fact]
@@ -233,6 +233,15 @@ public sealed class KnowledgeFileToolContractTests
         var result = await ReadCsvAsync(Arguments(("fileId", FileId.ToString())), maxReadTokens: 8, estimatedTokenCount: 8);
 
         Assert.Contains("\"endLine\":3", result);
+    }
+
+    // get_outline is a way to stop early in a CSV, so a cut read only points onward.
+    [Fact]
+    public async Task A_cut_csv_read_points_only_to_the_next_read()
+    {
+        var result = await ReadCsvAsync(Arguments(("fileId", FileId.ToString()), ("startLine", 2), ("endLine", 3)), maxReadTokens: 7);
+
+        Assert.DoesNotContain("get_outline", result);
     }
 
     // get_outline only splits a CSV into blocks of lines, so reading in ranges is the way in.

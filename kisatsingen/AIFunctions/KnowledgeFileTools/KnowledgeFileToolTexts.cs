@@ -26,13 +26,17 @@ internal static class KnowledgeFileToolTexts
     public static string ReadContinuation(int nextLine, int endLine) =>
         $"Ikke hele området fikk plass i én lesing. Fortsett med read_file med startLine {nextLine} og endLine {endLine}, eller bruk get_outline for å finne delen spørsmålet gjelder.";
 
+    // No get_outline here: for a CSV it is a way to stop early, not a way in.
+    public static string ReadContinuationCsv(int nextLine, int endLine) =>
+        $"Ikke hele området fikk plass i én lesing. Fortsett med read_file med startLine {nextLine} og endLine {endLine}, og fortsett slik til linje {endLine} er lest.";
+
     public static string ReadTooLarge(int estimatedTokens) =>
         $"Filen er på omtrent {estimatedTokens} tokens og får ikke plass i én lesing. Bruk get_outline for å finne delen spørsmålet gjelder, og les den med read_file med startLine og endLine.";
 
     // get_outline only splits a CSV into fixed blocks of lines, which tells
     // the model nothing it cannot get by reading in ranges from line 1.
     public static string ReadTooLargeCsv(int estimatedTokens) =>
-        $"Filen er på omtrent {estimatedTokens} tokens og får ikke plass i én lesing. Les den i deler med read_file med startLine og endLine, fra linje 1. Hver lesing som starter etter overskriftslinjen har den med i csvHeader, som oftest kolonnenavnene.";
+        $"Filen er på omtrent {estimatedTokens} tokens og får ikke plass i én lesing. Les den i deler: start med read_file med startLine 1 uten endLine, og fortsett fra linjen hvert svar oppgir til siste linje er lest. Hver lesing som starter etter overskriftslinjen har den med i csvHeader, som oftest kolonnenavnene.";
 
     public static string OutlineContinuation(int shownCount, int nextLine, int endLine, int depth) =>
         $"Oversikten viser bare de {shownCount} første oppføringene. Fortsett med get_outline med startLine {nextLine}, endLine {endLine} og depth {depth}, eller bruk lavere depth.";

@@ -25,12 +25,13 @@ internal static class ReadFileTool
         $"Leave out startLine and endLine to read the whole file: a file that fits in one call, about {options.MaxReadTokens} tokens, is returned in full, " +
         $"and a larger one returns its size instead, so you can use get_outline to find the parts to read with startLine and endLine. " +
         $"When a range does not fit, the result says which line to continue from. A range that ends inside a table is extended to the end of the table. " +
-        $"For a CSV file, get_outline only splits it into blocks of lines, so read it in ranges from line 1 instead. " +
+        $"For a CSV file, get_outline only splits it into blocks of lines, so read it in ranges from line 1 instead: give startLine and leave out endLine, so each read is as large as it can be. " +
         $"A CSV read that starts after the file's first line that is not blank or a sep= line also returns that line, numbered, as csvHeader, usually the column names, so the rows can be matched to their columns. " +
         $"Each line of a CSV file is one row; a line break inside a field is written as {CsvRecordLines.QuotedLineBreakMarker}. " +
-        $"You may compute sums, counts, averages and other calculations across the rows of a CSV file that you read whole in one read. " +
-        $"For a CSV file that takes more than one read, do not compute across its rows or answer questions that need every row: " +
-        $"say that you cannot do it reliably, and explain how the user can do it in Excel instead, such as with SUMIF, COUNTIF, AVERAGEIF, a filter or a pivot table, naming the columns to use. " +
+        $"To answer a question that needs every row of a CSV file, such as a sum, count, average or a search for rows, read the whole file: " +
+        $"keep calling read_file with the startLine each result gives until you have read the last line. Do not stop after the first read or answer from a sample. " +
+        $"For a calculation over more than one read, work out each read's part as you go, write the partial results down, and combine them at the end. " +
+        $"When you give a calculated number, say that you computed it and that it can be checked in Excel, such as with SUMIF, COUNTIF, AVERAGEIF, a filter or a pivot table, naming the columns to use. " +
         $"If the text you need is already in the conversation from an earlier read_file call, use it instead of reading it again. " +
         $"Every file here is text, converted once to Markdown when it was added, and you read that text, never the original file. " +
         $"Text files, CSV files included, are used as they are, PDF and Word files as their extracted text, and an image as a description followed by the text in it, " +
@@ -115,7 +116,9 @@ internal static class ReadFileTool
         string? continuation = null;
         if (window.ContinueFromLine is { } nextLine)
         {
-            continuation = KnowledgeFileToolTexts.ReadContinuation(nextLine, window.RangeEndLine);
+            continuation = isCsv
+                ? KnowledgeFileToolTexts.ReadContinuationCsv(nextLine, window.RangeEndLine)
+                : KnowledgeFileToolTexts.ReadContinuation(nextLine, window.RangeEndLine);
         }
 
         return new ReadFileResult(
