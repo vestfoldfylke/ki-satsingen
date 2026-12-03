@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace kisatsingen.Services.KnowledgeFiles.Conversion.Office.Docx;
+namespace kisatsingen.Services.KnowledgeFiles.Conversion.Office;
 
 // Escapes the document's own text, so text that looks like Markdown stays
 // text: "[klammer](ikke-lenke)" is no link, "<b>" is no HTML, and "- punkt"
@@ -10,7 +10,7 @@ namespace kisatsingen.Services.KnowledgeFiles.Conversion.Office.Docx;
 // Characters are escaped only where Markdown would read them, so ordinary
 // text keeps its look: an underscore inside a word (snake_case) and a
 // backslash before a letter (C:\Users) are left alone.
-internal static partial class DocxMarkdownEscape
+internal static partial class MarkdownEscape
 {
     private const char Backslash = '\\';
 

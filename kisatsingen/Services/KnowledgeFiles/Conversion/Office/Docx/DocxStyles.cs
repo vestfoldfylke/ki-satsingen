@@ -133,20 +133,20 @@ internal sealed class DocxStyles
             IsItalic: Resolve(style => style.IsItalic) ?? false,
             IsStruck: (Resolve(style => style.IsStruck) ?? false) || (Resolve(style => style.IsDoubleStruck) ?? false),
             IsCode: FirstSetAlongChain(characterStyleId, style => style.IsCode) ?? false,
-            VerticalPosition: Resolve(style => style.VerticalPosition) ?? DocxVerticalPosition.Baseline);
+            VerticalPosition: Resolve(style => style.VerticalPosition) ?? TextPosition.Baseline);
     }
 
     // Null when the run or style doesn't set it, so it's inherited.
-    public static DocxVerticalPosition? ReadVerticalPosition(VerticalTextAlignment? alignment)
+    public static TextPosition? ReadVerticalPosition(VerticalTextAlignment? alignment)
     {
         if (alignment?.Val is not { HasValue: true } position)
         {
             return null;
         }
 
-        return position.Value == VerticalPositionValues.Superscript ? DocxVerticalPosition.Superscript
-            : position.Value == VerticalPositionValues.Subscript ? DocxVerticalPosition.Subscript
-            : DocxVerticalPosition.Baseline;
+        return position.Value == VerticalPositionValues.Superscript ? TextPosition.Superscript
+            : position.Value == VerticalPositionValues.Subscript ? TextPosition.Subscript
+            : TextPosition.Baseline;
     }
 
     // Word writes w:left, or w:start in newer files; either is the left
@@ -237,23 +237,9 @@ internal sealed class DocxStyles
         bool? IsItalic,
         bool? IsStruck,
         bool? IsDoubleStruck,
-        DocxVerticalPosition? VerticalPosition);
+        TextPosition? VerticalPosition);
 }
 
 // A list a paragraph is in: Word's numId, and its nesting level from 0.
 // numId 0 means the paragraph is in no list, cancelling one it would inherit.
 internal readonly record struct DocxListReference(int ListId, int Level);
-
-internal readonly record struct RunFormatting(
-    bool IsBold,
-    bool IsItalic,
-    bool IsStruck,
-    bool IsCode = false,
-    DocxVerticalPosition VerticalPosition = DocxVerticalPosition.Baseline);
-
-internal enum DocxVerticalPosition
-{
-    Baseline,
-    Superscript,
-    Subscript
-}

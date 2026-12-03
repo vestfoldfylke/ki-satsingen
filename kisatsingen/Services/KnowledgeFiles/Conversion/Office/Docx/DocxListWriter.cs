@@ -73,7 +73,7 @@ internal sealed class DocxListWriter(DocxContent content, DocxBlockOutput blocks
     public void WriteContinuation(List<string> lines) => blocks.ListContinuation(_textIndent + IndentedText(lines));
 
     private string IndentedText(List<string> lines) =>
-        string.Join(HardLineBreak + _textIndent, lines.Select(DocxMarkdownEscape.BlockStart));
+        string.Join(HardLineBreak + _textIndent, lines.Select(MarkdownEscape.BlockStart));
 
     // An item continues its level's count, or starts it at the level's start.
     // It restarts the levels below it, as Word does by default: the "a." under

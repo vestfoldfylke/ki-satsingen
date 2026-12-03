@@ -50,4 +50,13 @@ internal static class ConversionRejections
 
     public const string DocxTooLargeUncompressed =
         "Word-filen blir for stor når den pakkes ut. Komprimer bildene i dokumentet, eller del det opp, og prøv igjen.";
+
+    public const string ErrorParsingXlsx =
+        "Excel-filen kunne ikke leses. Den kan være skadet eller lagret i et format som bare ligner på Excel. Åpne den i Excel og lagre den på nytt som .xlsx.";
+
+    public const string EmptyXlsx =
+        "Fant ingen tekst i Excel-filen. Synlige ark uten innhold og skjulte ark blir ikke tatt med. Bruk en fil der dataene står i synlige ark.";
+
+    public const string XlsxTooLargeUncompressed =
+        "Excel-filen blir for stor når den pakkes ut. Fjern bilder eller ark som ikke trengs, eller del den opp, og prøv igjen.";
 }

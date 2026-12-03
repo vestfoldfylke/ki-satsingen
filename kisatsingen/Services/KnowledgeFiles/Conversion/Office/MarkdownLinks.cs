@@ -1,15 +1,15 @@
-namespace kisatsingen.Services.KnowledgeFiles.Conversion.Office.Docx;
+namespace kisatsingen.Services.KnowledgeFiles.Conversion.Office;
 
-internal static class DocxMarkdownLinks
+internal static class MarkdownLinks
 {
     // Text is inline Markdown, such as "**Søknad**", already escaped by
-    // DocxInlineMarkdown, so a bracket in it can't end it early.
+    // InlineMarkdown, so a bracket in it can't end it early.
     public static string Link(string text, string url) => $"[{text}]({EscapeUrl(url)})";
 
     // The image itself isn't in the Markdown, so it has no address; its
     // description is what the reader gets of it.
     public static string Image(string description) =>
-        $"![{DocxMarkdownEscape.Inline(description.ReplaceLineEndings(" ").Trim())}]()";
+        $"![{MarkdownEscape.Inline(description.ReplaceLineEndings(" ").Trim())}]()";
 
     // A space or a parenthesis would end the address early, and an angle
     // bracket would start one written as <...>.

@@ -121,7 +121,7 @@ internal sealed class DocxBodyWriter
         var continuesItem = headingLevel is null && (listItem is not null || _lists.ContinuesItem(properties, styleId));
 
         var content = _reader.Read(paragraph, allowsEmphasis: headingLevel is null);
-        var paragraphs = DocxInlineMarkdown.ParagraphsOf(DocxInlineMarkdown.Write(content.Pieces));
+        var paragraphs = InlineMarkdown.ParagraphsOf(InlineMarkdown.Write(content.Pieces));
 
         for (var index = 0; index < paragraphs.Count; index++)
         {
@@ -143,7 +143,7 @@ internal sealed class DocxBodyWriter
                     _lists.WriteContinuation(lines);
                     break;
                 default:
-                    _blocks.Paragraph(string.Join(HardLineBreak, lines.Select(DocxMarkdownEscape.BlockStart)));
+                    _blocks.Paragraph(string.Join(HardLineBreak, lines.Select(MarkdownEscape.BlockStart)));
                     break;
             }
         }
@@ -155,7 +155,7 @@ internal sealed class DocxBodyWriter
     private void AddCodeLines(Paragraph paragraph)
     {
         var content = _reader.Read(paragraph, allowsEmphasis: false);
-        var code = string.Concat(content.Pieces.Select(piece => piece.Kind == DocxPieceKind.ParagraphBreak ? "\n" : piece.Text));
+        var code = string.Concat(content.Pieces.Select(piece => piece.Kind == InlinePieceKind.ParagraphBreak ? "\n" : piece.Text));
         _codeLines.AddRange(code.Split('\n').Select(line => line.TrimEnd()));
 
         WriteNestedBlocks(content);
@@ -165,7 +165,7 @@ internal sealed class DocxBodyWriter
     {
         if (_codeLines.Any(line => line.Length > 0))
         {
-            _blocks.Paragraph(DocxMarkdownCode.Block(_codeLines));
+            _blocks.Paragraph(MarkdownCode.Block(_codeLines));
         }
 
         _codeLines.Clear();
@@ -190,7 +190,7 @@ internal sealed class DocxBodyWriter
     // Every line gets the marker, so a line break doesn't end the quote.
     private void WriteQuote(List<string> lines)
     {
-        _blocks.Paragraph(QuoteMarker + string.Join(HardLineBreak + QuoteMarker, lines.Select(DocxMarkdownEscape.BlockStart)));
+        _blocks.Paragraph(QuoteMarker + string.Join(HardLineBreak + QuoteMarker, lines.Select(MarkdownEscape.BlockStart)));
     }
 
     // The paragraph's own outline level wins over its style's, also when it
