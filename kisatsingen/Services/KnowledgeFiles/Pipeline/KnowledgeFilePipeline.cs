@@ -80,6 +80,15 @@ public sealed class KnowledgeFilePipeline(
         await slots.WaitAsync(ct);
         metrics.Observe(slotWait);
 
+        // With no ended log after it, this names the file when a conversion
+        // brings down the process or never returns.
+        logger.LogInformation(
+            "Converting attachment {AttachmentId} '{FileName}' ({ContentType}, {SizeBytes} bytes) started.",
+            attachment.AttachmentId,
+            attachment.FileName,
+            attachment.Type.ContentType,
+            attachment.SizeBytes);
+
         var outcome = ConversionOutcome.Failed;
         ConversionResult? conversion = null;
         var startedAt = Stopwatch.GetTimestamp();
