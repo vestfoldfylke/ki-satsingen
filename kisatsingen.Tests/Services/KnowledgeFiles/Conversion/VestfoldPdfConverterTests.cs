@@ -16,7 +16,7 @@ public sealed class VestfoldPdfConverterTests
     {
         var result = await VestfoldPdfConverter.ConvertAsync(new MemoryStream(pdf), int.MaxValue);
 
-        Assert.True(result.Success, $"The test PDF should convert, but failed with: {result.ErrorMessage}");
+        Assert.True(result.Success, $"The test PDF should convert, but failed with: {result.Exception}");
         return result.Markdown;
     }
 
