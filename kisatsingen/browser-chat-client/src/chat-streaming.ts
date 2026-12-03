@@ -20,7 +20,7 @@ import hljs from 'highlight.js/lib/core';
 import './code-theme.css';
 import './copy-button.css';
 import { initChatLog } from './chat-scroll.js';
-import { hidePopover, initComposer, setComposerBusy, setComposerUploading, takeComposerValue } from './chat-composer.js';
+import { hidePopover, initComposer, setComposerBusy, setComposerUploading, setComposerUsageQuotaExhausted, takeComposerValue } from './chat-composer.js';
 import { markComposerSelectionRead } from './composer-file-input.js';
 import './composer-drop.js';
 import './sidebar-panel.js';
@@ -334,6 +334,7 @@ declare global {
             initComposer: typeof initComposer;
             setComposerBusy: typeof setComposerBusy;
             setComposerUploading: typeof setComposerUploading;
+            setComposerUsageQuotaExhausted: typeof setComposerUsageQuotaExhausted;
             takeComposerValue: typeof takeComposerValue;
             markComposerSelectionRead: typeof markComposerSelectionRead;
             hidePopover: typeof hidePopover;
@@ -352,6 +353,7 @@ window.chatClient = {
     initComposer,
     setComposerBusy,
     setComposerUploading,
+    setComposerUsageQuotaExhausted,
     takeComposerValue,
     markComposerSelectionRead,
     hidePopover,

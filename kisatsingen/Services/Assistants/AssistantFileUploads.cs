@@ -3,6 +3,7 @@ using kisatsingen.Data.Entities;
 using kisatsingen.Data.Repositories;
 using kisatsingen.Services.Attachments;
 using kisatsingen.Services.KnowledgeFiles.Pipeline;
+using kisatsingen.Services.Usage;
 using Microsoft.AspNetCore.Components.Forms;
 
 namespace kisatsingen.Services.Assistants;
@@ -21,6 +22,7 @@ public sealed class AssistantFileUploads(
     KnowledgeFilePipeline pipeline,
     IKnowledgeFileRepository knowledgeFiles,
     IUserUsageRepository usageRecords,
+    UsageQuota usageQuota,
     AttachmentMetrics metrics,
     ILogger<AssistantFileUploads> logger) : IDisposable
 {
@@ -67,6 +69,28 @@ public sealed class AssistantFileUploads(
                 assistantId,
                 AttachmentOptions.MaxFilesPerSelection);
             SelectionNotice = UploadRejections.TooManyInSelection(AttachmentOptions.MaxFilesPerSelection).Message;
+            Changed?.Invoke();
+            return;
+        }
+
+        // The whole selection, not only files a model converts: at the limit
+        // the user cannot chat to try the assistant, and one rule is easier to
+        // explain than which file types still go through.
+        var usageQuotaStatus = await ReadUsageQuotaStatusAsync(userId, ct);
+
+        // A reset during the read stops this selection before it is listed.
+        if (ct.IsCancellationRequested)
+        {
+            return;
+        }
+
+        if (usageQuotaStatus is { Level: UsageQuotaLevel.Exhausted } exhausted)
+        {
+            logger.LogInformation(
+                "Refused a selection of {FileCount} files for assistant {AssistantId}: the usage quota is exhausted",
+                selection.FileCount,
+                assistantId);
+            SelectionNotice = UploadRejections.UsageQuotaExhausted(exhausted.Period.End).Message;
             Changed?.Invoke();
             return;
         }
@@ -251,6 +275,25 @@ public sealed class AssistantFileUploads(
             upload.DeclaredSizeBytes,
             assistantId,
             reason);
+    }
+
+    // Null when it cannot be read, which lets the selection through: the limit
+    // is about fairness, and a database hiccup should not stop an upload.
+    private async Task<UsageQuotaStatus?> ReadUsageQuotaStatusAsync(Guid userId, CancellationToken ct)
+    {
+        try
+        {
+            return await usageQuota.GetStatusAsync(userId, ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            return null;
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Could not read the usage quota status, so the selection is not checked against the limit");
+            return null;
+        }
     }
 
     private async Task<Guid> EnsureUserIdAsync() =>

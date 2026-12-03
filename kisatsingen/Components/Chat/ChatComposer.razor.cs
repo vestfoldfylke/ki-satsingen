@@ -1,4 +1,6 @@
+using kisatsingen.Services;
 using kisatsingen.Services.Chat;
+using kisatsingen.Services.Usage;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.JSInterop;
@@ -10,6 +12,7 @@ public sealed partial class ChatComposer : ComponentBase, IDisposable
     private ElementReference _textarea;
     private bool? _previousIsBusy;
     private bool? _previousIsUploading;
+    private bool? _previousIsUsageQuotaExhausted;
     private bool _isSending;
 
     [Inject]
@@ -43,22 +46,70 @@ public sealed partial class ChatComposer : ComponentBase, IDisposable
 
     private string FooterRuleText => ShownFooterWebSearchRule is { } webSearchRule ? $"{FooterRule} {webSearchRule}" : FooterRule;
 
-    private sealed record ComposerNotice(string Color, string Text);
+    private enum ComposerNoticeKind
+    {
+        UsageQuotaExhausted,
+        ContextOverflowing,
+        ContextNearlyFull,
+        ContextFilling,
+        UsageQuotaRunningLow
+    }
 
-    private ComposerNotice? Notice
+    private sealed record ComposerNoticeLink(string Text, string Href);
+
+    // Without DismissText the notice cannot be closed.
+    private sealed record ComposerNotice(ComposerNoticeKind Kind, string Color, string Text, ComposerNoticeLink Link, string? DismissText);
+
+    // Closed per chat, so a notice closed in one chat still shows in the next,
+    // and a different notice in the same chat shows too. Held by this
+    // instance, not the session: a new composer starts with none closed, so a
+    // page change, as from a new chat to its saved one, can show a closed
+    // notice once more. Accepted, to keep composer state in the composer.
+    private readonly HashSet<(ComposerNoticeKind Kind, Guid ChatId)> _dismissedNotices = [];
+
+    private static readonly ComposerNoticeLink UsageLink = new("Se bruken din", "/usage");
+
+    private const string ContinueText = "Lukk og fortsett";
+
+    // One notice at a time: the usage limit first, since it stops sending,
+    // then the context, which can make the answer fail.
+    private ComposerNotice? Notice =>
+        new[] { ExhaustedNotice, ContextNotice, RunningLowNotice }
+            .FirstOrDefault(notice => notice is not null && !_dismissedNotices.Contains((notice.Kind, Session.ChatId)));
+
+    private ComposerNotice? ExhaustedNotice =>
+        Session.UsageQuotaStatus is { Level: UsageQuotaLevel.Exhausted } status
+            ? new(ComposerNoticeKind.UsageQuotaExhausted, "danger", $"Du har nådd bruksgrensen. Den nullstilles {FormatDate(status.Period.End)}. Trenger du mer før det, ta kontakt med IT.", UsageLink, DismissText: null)
+            : null;
+
+    private ComposerNotice? RunningLowNotice =>
+        Session.UsageQuotaStatus is { Level: UsageQuotaLevel.RunningLow } status
+            ? new(ComposerNoticeKind.UsageQuotaRunningLow, "warning", $"Du har brukt {status.SpentPercent} % av bruksgrensen din. Den nullstilles {FormatDate(status.Period.End)}.", UsageLink, DismissText: ContinueText)
+            : null;
+
+    private ComposerNotice? ContextNotice
     {
         get
         {
             var model = Session.SelectedModel;
+            var newChatLink = new ComposerNoticeLink("Start ny samtale", NewChatHref);
             return model.ClassifyContext(Session.EstimatedContextTokens) switch
             {
-                ContextFillLevel.Overflowing => new("danger", $"Samtalen er trolig for lang for {model.DisplayName}. Svaret kan feile. Start en ny samtale eller bytt modell."),
-                ContextFillLevel.NearlyFull => new("danger", $"Samtalen er nesten full for {model.DisplayName}. Start en ny samtale snart."),
-                ContextFillLevel.Filling => new("warning", $"Samtalen nærmer seg grensen for {model.DisplayName}."),
+                ContextFillLevel.Overflowing => new(ComposerNoticeKind.ContextOverflowing, "danger", $"Samtalen er trolig for lang for {model.DisplayName}. Svaret kan feile. Start en ny samtale eller bytt modell.", newChatLink, DismissText: ContinueText),
+                ContextFillLevel.NearlyFull => new(ComposerNoticeKind.ContextNearlyFull, "danger", $"Samtalen er nesten full for {model.DisplayName}. Start en ny samtale snart.", newChatLink, DismissText: ContinueText),
+                ContextFillLevel.Filling => new(ComposerNoticeKind.ContextFilling, "warning", $"Samtalen nærmer seg grensen for {model.DisplayName}.", newChatLink, DismissText: ContinueText),
                 _ => null,
             };
         }
     }
+
+    // A new chat with the same assistant, if the chat has one.
+    private string NewChatHref => Session.AssistantId is { } assistantId ? $"/assistants/{assistantId}" : "/new";
+
+    private void DismissNotice(ComposerNotice notice) => _dismissedNotices.Add((notice.Kind, Session.ChatId));
+
+    private static string FormatDate(DateTimeOffset time) =>
+        DateTimeService.GetTimeZonedDateTimeOffsetString(time, "d. MMMM");
 
     // Raised just before a message is sent to the chat session.
     [Parameter]
@@ -88,6 +139,15 @@ public sealed partial class ChatComposer : ComponentBase, IDisposable
         _isSending = true;
         try
         {
+            // Read afresh before the text is taken, so a message refused at the
+            // usage limit stays in the composer, and a turn in another tab that
+            // crossed the limit counts here too.
+            await Session.RefreshUsageQuotaAsync();
+            if (!Session.CanSend)
+            {
+                return;
+            }
+
             // One call, not a read and a clear: see takeComposerValue in chat-composer.ts.
             var text = await JS.InvokeAsync<string>("chatClient.takeComposerValue");
             if (string.IsNullOrWhiteSpace(text))
@@ -166,6 +226,13 @@ public sealed partial class ChatComposer : ComponentBase, IDisposable
             {
                 _previousIsUploading = isUploading;
                 await JS.InvokeVoidAsync("chatClient.setComposerUploading", isUploading);
+            }
+
+            var isUsageQuotaExhausted = Session.IsUsageQuotaExhausted;
+            if (firstRender || isUsageQuotaExhausted != _previousIsUsageQuotaExhausted)
+            {
+                _previousIsUsageQuotaExhausted = isUsageQuotaExhausted;
+                await JS.InvokeVoidAsync("chatClient.setComposerUsageQuotaExhausted", isUsageQuotaExhausted);
             }
         }
         catch (Exception ex)
