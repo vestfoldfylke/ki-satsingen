@@ -74,6 +74,11 @@ h1, h2, h3, h4, h5, h6, .heading-font {
     font-family: var(--ds-font-family);
 }
 
+/* Headings are focused only by script and are not operable, so they need no focus ring. */
+:is(h1, h2, h3, h4, h5, h6)[tabindex="-1"]:focus {
+    outline: none;
+}
+
 /* Monospace reads larger than Nunito Sans at the same size. The token's
    .875rem floor keeps code inside a pre from shrinking a second step. */
 pre, code {
