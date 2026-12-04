@@ -1,27 +1,99 @@
 using kisatsingen.Data;
 using kisatsingen.Data.Entities;
 using kisatsingen.Data.Repositories;
+using kisatsingen.Services;
 using kisatsingen.Services.Chat;
 using kisatsingen.Services.KnowledgeFiles.Conversion;
+using kisatsingen.Tests.Services;
 using kisatsingen.Tests.Services.Usage;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace kisatsingen.Tests.Data.Repositories;
 
 [Collection(PostgresCollection.Name)]
-public sealed class UserUsageRepositoryInsertTests(PostgresFixture fixture) : IAsyncLifetime
+public sealed class UserUsageRepositoryInsertTests : IAsyncLifetime
 {
     private static readonly Guid UserId = Guid.Parse("11111111-1111-1111-1111-111111111111");
     private static readonly Guid OtherUserId = Guid.Parse("22222222-2222-2222-2222-222222222222");
 
-    private IDbContextFactory<AppDbContext> Factory => fixture.Factory;
+    private readonly PostgresFixture _fixture;
+    private readonly FakeGraphService _graph = new();
+    private readonly UserInfoCache _userInfoCache;
 
-    private UserUsageRepository Repo => new(Factory);
+    public UserUsageRepositoryInsertTests(PostgresFixture fixture)
+    {
+        _fixture = fixture;
+        _userInfoCache = new UserInfoCache(_graph);
+    }
 
-    public Task InitializeAsync() => fixture.ResetAsync();
+    private IDbContextFactory<AppDbContext> Factory => _fixture.Factory;
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    private UserUsageRepository Repo => new(Factory, _userInfoCache, NullLogger<UserUsageRepository>.Instance);
+
+    public Task InitializeAsync() => _fixture.ResetAsync();
+
+    public Task DisposeAsync()
+    {
+        _userInfoCache.Dispose();
+        return Task.CompletedTask;
+    }
+
+    [Fact]
+    public async Task Stores_the_user_s_company_and_department_from_Entra_ID()
+    {
+        _graph.Users.Add(FakeGraphService.CreateUser(UserId, "Ada"));
+
+        await InsertAsync(NewRecord());
+
+        await using var db = await Factory.CreateDbContextAsync();
+        var stored = await db.UsageRecords.SingleAsync();
+        Assert.Equal(("Vestfold fylkeskommune", "Digitalisering"), (stored.Company, stored.Department));
+    }
+
+    [Fact]
+    public async Task Stores_the_row_without_company_and_department_when_Graph_fails()
+    {
+        _graph.Users.Add(FakeGraphService.CreateUser(UserId, "Ada"));
+        _graph.FailWith = new HttpRequestException("Graph is down.");
+
+        await InsertAsync(NewRecord());
+
+        await using var db = await Factory.CreateDbContextAsync();
+        var stored = await db.UsageRecords.SingleAsync();
+        Assert.Null(stored.Company);
+        Assert.Null(stored.Department);
+    }
+
+    // Waits out the repository's real timeout of 3 seconds.
+    [Fact]
+    public async Task Stores_the_row_without_company_and_department_when_Graph_does_not_answer_in_time()
+    {
+        _graph.Users.Add(FakeGraphService.CreateUser(UserId, "Ada"));
+        _graph.IsUnresponsive = true;
+
+        await InsertAsync(NewRecord());
+
+        await using var db = await Factory.CreateDbContextAsync();
+        var stored = await db.UsageRecords.SingleAsync();
+        Assert.Null(stored.Company);
+        Assert.Null(stored.Department);
+    }
+
+    [Fact]
+    public async Task Stores_the_row_without_a_department_longer_than_its_column()
+    {
+        var user = FakeGraphService.CreateUser(UserId, "Ada");
+        user.Department = new string('x', 129);
+        _graph.Users.Add(user);
+
+        await InsertAsync(NewRecord());
+
+        await using var db = await Factory.CreateDbContextAsync();
+        var stored = await db.UsageRecords.SingleAsync();
+        Assert.Equal(("Vestfold fylkeskommune", null), (stored.Company, stored.Department));
+    }
 
     [Fact]
     public async Task Stores_the_row_with_the_provided_values()

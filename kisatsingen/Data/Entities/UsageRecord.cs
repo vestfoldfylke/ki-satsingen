@@ -11,9 +11,19 @@ public sealed class UsageRecord
     public const int MaxStatusLength = 32;
     public const int MaxKindLength = 32;
 
+    // Room beyond Entra ID's limit of 64, just for safety
+    public const int MaxCompanyLength = 128;
+    public const int MaxDepartmentLength = 128;
+
     public Guid Id { get; init; }
     public required UsageKind Kind { get; init; }
     public required Guid UserId { get; init; }
+
+    // The user's company and department from Entra ID, kept with the row so
+    // spend stays with the department that had it after the user moves.
+    // Null when unknown, as on rows written before these columns existed.
+    public string? Company { get; init; }
+    public string? Department { get; init; }
 
     // No foreign keys: the row must outlive the chat, turn and assistant it names.
     public Guid? ChatId { get; init; }

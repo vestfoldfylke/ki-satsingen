@@ -165,6 +165,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         usageRecord.Property(u => u.ModelId).HasMaxLength(UsageRecord.MaxModelIdLength).IsRequired();
         usageRecord.Property(u => u.Kind).HasConversion<string>().HasMaxLength(UsageRecord.MaxKindLength).IsRequired();
         usageRecord.Property(u => u.Status).HasConversion<string>().HasMaxLength(UsageRecord.MaxStatusLength);
+        usageRecord.Property(u => u.Company).HasMaxLength(UsageRecord.MaxCompanyLength);
+        usageRecord.Property(u => u.Department).HasMaxLength(UsageRecord.MaxDepartmentLength);
         usageRecord.HasIndex(u => new { u.UserId, u.Timestamp }).IncludeProperties(u => u.QuotaUnits);
 
         // The usage queries read a ChatTurn row's status as a TurnStatus. Turn
