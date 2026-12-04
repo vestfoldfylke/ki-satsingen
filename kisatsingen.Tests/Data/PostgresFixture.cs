@@ -1,3 +1,4 @@
+using DotNet.Testcontainers.Builders;
 using kisatsingen.Data;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -49,7 +50,7 @@ public sealed class PostgresFixture : IAsyncLifetime
 
         foreach (var script in scripts)
         {
-            builder = builder.WithResourceMapping(new FileInfo(script), "/docker-entrypoint-initdb.d/");
+            builder = builder.WithResourceMapping(FilePath.Of(script), DirectoryPath.Of("/docker-entrypoint-initdb.d/"));
         }
 
         return builder.Build();
