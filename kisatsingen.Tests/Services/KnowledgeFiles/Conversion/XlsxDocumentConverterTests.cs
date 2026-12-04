@@ -19,7 +19,7 @@ public sealed class XlsxDocumentConverterTests
 
     private static Task<ConversionResult> ConvertAsync(byte[] xlsx, int maxEstimatedTokens = GenerousTokenCap) =>
         CreateConverter().ConvertAsync(
-            new ConversionRequest("regneark.xlsx", AttachmentContentTypes.Xlsx.ContentType, new MemoryStream(xlsx), maxEstimatedTokens),
+            new ConversionRequest(Guid.NewGuid(), "regneark.xlsx", AttachmentContentTypes.Xlsx.ContentType, new MemoryStream(xlsx), maxEstimatedTokens),
             CancellationToken.None);
 
     [Fact]

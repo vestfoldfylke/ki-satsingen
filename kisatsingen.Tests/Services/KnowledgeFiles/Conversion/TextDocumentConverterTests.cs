@@ -11,7 +11,7 @@ public sealed class TextDocumentConverterTests
 
     private static Task<ConversionResult> ConvertAsync(string text, string contentType, int maxEstimatedTokens = GenerousTokenCap) =>
         new TextDocumentConverter().ConvertAsync(
-            new ConversionRequest("fil", contentType, new MemoryStream(Encoding.UTF8.GetBytes(text)), maxEstimatedTokens),
+            new ConversionRequest(Guid.NewGuid(), "fil", contentType, new MemoryStream(Encoding.UTF8.GetBytes(text)), maxEstimatedTokens),
             CancellationToken.None);
 
     [Fact]

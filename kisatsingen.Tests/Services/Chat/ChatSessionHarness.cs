@@ -515,11 +515,17 @@ internal sealed class RecordingMetricsService : IMetricsService
 
     public void Gauge(string name, string description, double value, params (string, string)[] labels) => Record(name, value, labels);
 
-    public MetricTimer Histogram(string name, string? description) => new ZeroTimer();
+    public MetricTimer Histogram(string name, string? description) => StartTimer(name, []);
 
-    public MetricTimer Histogram(string name, params (string, string)[] labels) => new ZeroTimer();
+    public MetricTimer Histogram(string name, params (string, string)[] labels) => StartTimer(name, labels);
 
-    public MetricTimer Histogram(string name, string? description, params (string, string)[] labels) => new ZeroTimer();
+    public MetricTimer Histogram(string name, string? description, params (string, string)[] labels) => StartTimer(name, labels);
+
+    private ZeroTimer StartTimer(string name, (string, string)[] labels)
+    {
+        Record(name, 0, labels);
+        return new ZeroTimer();
+    }
 
     private void Record(string name, double value, (string, string)[] labels)
     {

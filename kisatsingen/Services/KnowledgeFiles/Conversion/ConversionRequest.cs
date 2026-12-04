@@ -8,4 +8,4 @@ namespace kisatsingen.Services.KnowledgeFiles.Conversion;
 //
 // The processor checks every result against the cap afterwards whatever the
 // converter did, so this is about work saved, not the limit being enforced.
-public sealed record ConversionRequest(string FileName, string ContentType, Stream Content, int MaxEstimatedTokens);
+public sealed record ConversionRequest(Guid AttachmentId, string FileName, string ContentType, Stream Content, int MaxEstimatedTokens);

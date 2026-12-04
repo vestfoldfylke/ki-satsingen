@@ -90,8 +90,8 @@ public sealed class ChatAttachments(
             {
                 metrics.CountRejected(rejection);
                 logger.LogInformation(
-                    "Refused chat attachment {FileName} ({DeclaredSizeBytes} bytes) as {RejectionKey}: {RejectionReason}",
-                    attachment.FileName,
+                    "Refused chat attachment {AttachmentId} ({DeclaredSizeBytes} bytes) as {RejectionKey}: {RejectionReason}",
+                    attachment.AttachmentId,
                     attachment.DeclaredSizeBytes,
                     rejection.Key,
                     rejection.Message);

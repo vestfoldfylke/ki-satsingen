@@ -270,8 +270,7 @@ public sealed class AssistantFileUploads(
     {
         upload.MarkRejected(reason);
         logger.LogInformation(
-            "Refused file {FileName} ({DeclaredSizeBytes} bytes) for assistant {AssistantId}: {RejectionReason}",
-            upload.FileName,
+            "Refused a file ({DeclaredSizeBytes} bytes) for assistant {AssistantId}: {RejectionReason}",
             upload.DeclaredSizeBytes,
             assistantId,
             reason);

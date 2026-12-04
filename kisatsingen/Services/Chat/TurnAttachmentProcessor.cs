@@ -43,7 +43,7 @@ internal sealed class TurnAttachmentProcessor(
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
-            logger.LogWarning(ex, "Could not look up attachment {FileName} among the saved files of chat {ChatId}. It is processed as new.", attachment.FileName, chatId);
+            logger.LogWarning(ex, "Could not look up attachment {AttachmentId} among the saved files of chat {ChatId}. It is processed as new.", attachment.AttachmentId, chatId);
             return null;
         }
     }
@@ -58,7 +58,7 @@ internal sealed class TurnAttachmentProcessor(
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
-            logger.LogError(ex, "Could not process attachment {FileName} ({ContentType}, {SizeBytes} bytes) in chat {ChatId}. It is sent as unavailable.", attachment.FileName, attachment.Type.ContentType, attachment.SizeBytes, chatId);
+            logger.LogError(ex, "Could not process attachment {AttachmentId} ({ContentType}, {SizeBytes} bytes) in chat {ChatId}. It is sent as unavailable.", attachment.AttachmentId, attachment.Type.ContentType, attachment.SizeBytes, chatId);
             return new TurnAttachmentResult.Unavailable(AttachmentTexts.NotProcessedReason);
         }
 
@@ -73,8 +73,8 @@ internal sealed class TurnAttachmentProcessor(
                 return await SaveAsync(ownerId, chatId, attachment, completed.File);
             case KnowledgeFilePipelineResult.Rejected rejected:
                 logger.LogInformation(
-                    "Refused chat attachment {FileName} ({ContentType}, {SizeBytes} bytes) in chat {ChatId} while processing: {RejectionReason}",
-                    attachment.FileName,
+                    "Refused chat attachment {AttachmentId} ({ContentType}, {SizeBytes} bytes) in chat {ChatId} while processing: {RejectionReason}",
+                    attachment.AttachmentId,
                     attachment.Type.ContentType,
                     attachment.SizeBytes,
                     chatId,
@@ -98,9 +98,9 @@ internal sealed class TurnAttachmentProcessor(
         {
             logger.LogError(
                 ex,
-                "Could not save token usage for converting attachment {FileName} in chat {ChatId}, so {Usage} is missing from the usage totals. " +
+                "Could not save token usage for converting attachment {AttachmentId} in chat {ChatId}, so {Usage} is missing from the usage totals. " +
                 "Check the exception and the database.",
-                attachment.FileName,
+                attachment.AttachmentId,
                 chatId,
                 newRecord.Usage);
         }
@@ -118,7 +118,7 @@ internal sealed class TurnAttachmentProcessor(
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Could not save attachment {FileName} in chat {ChatId}. It is sent as unavailable.", attachment.FileName, chatId);
+            logger.LogError(ex, "Could not save attachment {AttachmentId} in chat {ChatId}. It is sent as unavailable.", attachment.AttachmentId, chatId);
             return new TurnAttachmentResult.Unavailable(AttachmentTexts.NotSavedReason);
         }
 
@@ -128,8 +128,8 @@ internal sealed class TurnAttachmentProcessor(
                 return new TurnAttachmentResult.Available(saved.File);
             case KnowledgeFileSaveResult.Rejected rejected:
                 logger.LogInformation(
-                    "Refused chat attachment {FileName} ({ContentType}, {SizeBytes} bytes) in chat {ChatId} while saving: {RejectionReason}",
-                    attachment.FileName,
+                    "Refused chat attachment {AttachmentId} ({ContentType}, {SizeBytes} bytes) in chat {ChatId} while saving: {RejectionReason}",
+                    attachment.AttachmentId,
                     attachment.Type.ContentType,
                     attachment.SizeBytes,
                     chatId,

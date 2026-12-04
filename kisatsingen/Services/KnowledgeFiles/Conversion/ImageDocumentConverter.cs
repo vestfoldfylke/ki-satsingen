@@ -57,7 +57,7 @@ internal sealed class ImageDocumentConverter(ImageConversionModel model, ILogger
             return new ConversionResult.Rejected(ConversionRejections.ImageTooLarge(size.Width, size.Height));
         }
 
-        if (await DescribeAsync(request.FileName, image, request.ContentType, ct) is not { } response)
+        if (await DescribeAsync(request.AttachmentId, image, request.ContentType, ct) is not { } response)
         {
             return new ConversionResult.Rejected(ConversionRejections.ImageNotRead);
         }
@@ -106,7 +106,7 @@ internal sealed class ImageDocumentConverter(ImageConversionModel model, ILogger
     // Only the provider call is caught, so a bug in the converter still fails
     // loudly. Our own cancellation is rethrown so the pipeline can tell a stop
     // from its timeout; the SDK's own timeout counts as a provider failure.
-    private async Task<ChatResponse?> DescribeAsync(string fileName, byte[] image, string contentType, CancellationToken ct)
+    private async Task<ChatResponse?> DescribeAsync(Guid attachmentId, byte[] image, string contentType, CancellationToken ct)
     {
         try
         {
@@ -117,7 +117,7 @@ internal sealed class ImageDocumentConverter(ImageConversionModel model, ILogger
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
-            logger.LogWarning(ex, "Reading image {FileName} with {ModelId} failed, so the image is refused.", fileName, model.ModelId);
+            logger.LogWarning(ex, "Reading image {AttachmentId} with {ModelId} failed, so the image is refused.", attachmentId, model.ModelId);
             return null;
         }
     }

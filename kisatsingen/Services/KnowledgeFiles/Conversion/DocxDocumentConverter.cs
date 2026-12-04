@@ -50,8 +50,8 @@ public class DocxDocumentConverter : IDocumentConverter
         if (conversionResult.ErrorType == OfficeConversionResultErrorType.TooLarge)
         {
             _logger.LogWarning(
-                "Docx document '{Filename}' with ContentType '{ContentType}' unpacks to more than {MaxUncompressedBytes} bytes.",
-                request.FileName,
+                "Docx document {AttachmentId} with ContentType '{ContentType}' unpacks to more than {MaxUncompressedBytes} bytes.",
+                request.AttachmentId,
                 request.ContentType,
                 _maxUncompressedBytes
             );
@@ -62,8 +62,8 @@ public class DocxDocumentConverter : IDocumentConverter
         if (conversionResult.ErrorType == OfficeConversionResultErrorType.TooLong)
         {
             _logger.LogWarning(
-                "Converting docx document '{Filename}' with ContentType '{ContentType}' to Markdown would exceed the limit for MaxEstimatedTokens ({MaxEstimatedTokens}).",
-                request.FileName,
+                "Converting docx document {AttachmentId} with ContentType '{ContentType}' to Markdown would exceed the limit for MaxEstimatedTokens ({MaxEstimatedTokens}).",
+                request.AttachmentId,
                 request.ContentType,
                 request.MaxEstimatedTokens
             );
@@ -73,8 +73,8 @@ public class DocxDocumentConverter : IDocumentConverter
 
         _logger.LogWarning(
             conversionResult.Exception,
-            "Docx document '{Filename}' with ContentType '{ContentType}' is unreadable.",
-            request.FileName,
+            "Docx document {AttachmentId} with ContentType '{ContentType}' is unreadable.",
+            request.AttachmentId,
             request.ContentType
         );
 
@@ -91,8 +91,8 @@ public class DocxDocumentConverter : IDocumentConverter
         }
 
         _logger.LogWarning(
-            "Converting docx document '{Filename}' wrote {WrittenTextCharacters} of the document's {SourceTextCharacters} text characters. Find which elements the converter skips, using a copy of the document without sensitive content.",
-            request.FileName,
+            "Converting docx document {AttachmentId} wrote {WrittenTextCharacters} of the document's {SourceTextCharacters} text characters. Find which elements the converter skips, using a copy of the document without sensitive content.",
+            request.AttachmentId,
             conversionResult.WrittenTextCharacters,
             conversionResult.SourceTextCharacters
         );

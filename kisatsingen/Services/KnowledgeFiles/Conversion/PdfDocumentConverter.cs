@@ -25,18 +25,18 @@ public class PdfDocumentConverter : IDocumentConverter
         {
             if (!result.ExceededMaxEstimatedTokens)
             {
-                _logger.LogError(
-                    "Failed to convert PDF file '{Filename}' with ContentType '{ContentType}' to Markdown. ErrorMessage: {ErrorMessage}",
-                    request.FileName,
-                    request.ContentType,
-                    result.ErrorMessage
+                _logger.LogWarning(
+                    result.Exception,
+                    "PDF file {AttachmentId} with ContentType '{ContentType}' is unreadable.",
+                    request.AttachmentId,
+                    request.ContentType
                 );
                 return new ConversionResult.Rejected(ConversionRejections.ErrorParsingPdf);
             }
 
             _logger.LogWarning(
-                "Converting PDF file '{Filename}' with ContentType '{ContentType}' to Markdown exceeded the limit for MaxEstimatedTokens ({MaxEstimatedTokens}).",
-                request.FileName,
+                "Converting PDF file {AttachmentId} with ContentType '{ContentType}' to Markdown exceeded the limit for MaxEstimatedTokens ({MaxEstimatedTokens}).",
+                request.AttachmentId,
                 request.ContentType,
                 request.MaxEstimatedTokens
             );
@@ -115,7 +115,7 @@ public static class VestfoldPdfConverter
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            return Task.FromResult(PdfConversionResult.Failure(ex.Message));
+            return Task.FromResult(PdfConversionResult.Failure(ex));
         }
     }
 
@@ -450,21 +450,21 @@ public class PdfConversionResult
     public string Markdown { get; }
     public bool Success { get; }
     public bool ExceededMaxEstimatedTokens { get; }
-    public string? ErrorMessage { get; }
+    public Exception? Exception { get; }
     public int? PageCount { get; }
 
-    private PdfConversionResult(string markdown, bool success, string? errorMessage, int? pageCount, bool exceededMaxEstimatedTokens)
+    private PdfConversionResult(string markdown, bool success, Exception? exception, int? pageCount, bool exceededMaxEstimatedTokens)
     {
         Markdown = markdown;
         Success = success;
-        ErrorMessage = errorMessage;
+        Exception = exception;
         PageCount = pageCount;
         ExceededMaxEstimatedTokens = exceededMaxEstimatedTokens;
     }
 
     public static PdfConversionResult Succeeded(string markdown, int? pageCount = null) => new(markdown, true, null, pageCount, false);
 
-    public static PdfConversionResult Failure(string error) => new("", false, error, null, false);
+    public static PdfConversionResult Failure(Exception exception) => new("", false, exception, null, false);
 
     public static PdfConversionResult ExceededMaxTokens() => new("", false, null, null, true);
 }

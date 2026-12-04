@@ -51,11 +51,11 @@ public partial class FileDownloadButton : ComponentBase
                     await SaveAsync(download.FileName, GeneratedFileBuilder.ContentTypeOf(download), built.Content);
                     break;
                 case FileBuildResult.Busy:
-                    Logger.LogWarning("File {FileName} not built: every build slot stayed taken for the whole wait", download.FileName);
+                    Logger.LogWarning("A {ContentType} file was not built: every build slot stayed taken for the whole wait", GeneratedFileBuilder.ContentTypeOf(download));
                     _downloadProblem = BusyMessage;
                     break;
                 case FileBuildResult.Failed failed:
-                    Logger.LogError(failed.Error, "File {FileName} could not be built", download.FileName);
+                    Logger.LogError(failed.Error, "A {ContentType} file could not be built", GeneratedFileBuilder.ContentTypeOf(download));
                     _downloadProblem = BuildFailedMessage;
                     break;
             }
@@ -63,7 +63,7 @@ public partial class FileDownloadButton : ComponentBase
         catch (OperationCanceledException) when (GeneratedFileBuilder.IsCancelled)
         {
             // The circuit is gone; there is no one to give the file to.
-            Logger.LogInformation("File {FileName} not built since the operation was cancelled", download.FileName);
+            Logger.LogInformation("A {ContentType} file was not built since the operation was cancelled", GeneratedFileBuilder.ContentTypeOf(download));
         }
         finally
         {
@@ -89,7 +89,7 @@ public partial class FileDownloadButton : ComponentBase
         {
             // The browser's call has returned, so nothing is reading the stream.
             stream.Dispose();
-            Logger.LogWarning(ex, "The browser could not save the file {FileName}", fileName);
+            Logger.LogWarning(ex, "The browser could not save a {ContentType} file", contentType);
             _downloadProblem = FailedMessage;
         }
         catch (OperationCanceledException ex)
@@ -99,7 +99,7 @@ public partial class FileDownloadButton : ComponentBase
             // reading it, and disposing it would cut the transfer off mid-file.
             // One the browser never claimed is disposed by Blazor itself, once
             // the default interop call timeout has passed.
-            Logger.LogWarning(ex, "Saving the file {FileName} timed out before the browser had it", fileName);
+            Logger.LogWarning(ex, "Saving a {ContentType} file timed out before the browser had it", contentType);
             _downloadProblem = FailedMessage;
         }
     }

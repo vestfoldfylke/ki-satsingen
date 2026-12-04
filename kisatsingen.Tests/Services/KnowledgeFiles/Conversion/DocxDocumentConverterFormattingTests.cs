@@ -20,7 +20,7 @@ public sealed class DocxDocumentConverterFormattingTests
     private static async Task<string> ConvertToMarkdownAsync(byte[] docx)
     {
         var converter = new DocxDocumentConverter(NullLogger<DocxDocumentConverter>.Instance, new AttachmentOptions());
-        var request = new ConversionRequest("dokument.docx", AttachmentContentTypes.Docx.ContentType, new MemoryStream(docx), int.MaxValue);
+        var request = new ConversionRequest(Guid.NewGuid(), "dokument.docx", AttachmentContentTypes.Docx.ContentType, new MemoryStream(docx), int.MaxValue);
 
         return Assert.IsType<ConversionResult.Converted>(await converter.ConvertAsync(request, CancellationToken.None)).Markdown;
     }

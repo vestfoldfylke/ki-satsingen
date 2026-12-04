@@ -53,7 +53,7 @@ internal sealed class AssistantFileProcessor(
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
-            logger.LogError(ex, "Could not process file {FileName} ({ContentType}, {SizeBytes} bytes) for assistant {AssistantId}.", attachment.FileName, attachment.Type.ContentType, attachment.SizeBytes, assistantId);
+            logger.LogError(ex, "Could not process file {AttachmentId} ({ContentType}, {SizeBytes} bytes) for assistant {AssistantId}.", attachment.AttachmentId, attachment.Type.ContentType, attachment.SizeBytes, assistantId);
             return new AssistantFileResult.Rejected(NotProcessedReason);
         }
 
@@ -65,7 +65,7 @@ internal sealed class AssistantFileProcessor(
         switch (result)
         {
             case KnowledgeFilePipelineResult.Completed completed:
-                return await SaveAsync(userId, assistantId, completed.File, ct);
+                return await SaveAsync(userId, assistantId, attachment.AttachmentId, completed.File, ct);
             case KnowledgeFilePipelineResult.Rejected pipelineRejection:
                 return new AssistantFileResult.Rejected(pipelineRejection.Reason);
             default:
@@ -86,9 +86,9 @@ internal sealed class AssistantFileProcessor(
         {
             logger.LogError(
                 ex,
-                "Could not save token usage for converting file {FileName} for assistant {AssistantId}, so {Usage} is missing from the usage totals. " +
+                "Could not save token usage for converting file {AttachmentId} for assistant {AssistantId}, so {Usage} is missing from the usage totals. " +
                 "Check the exception and the database.",
-                attachment.FileName,
+                attachment.AttachmentId,
                 assistantId,
                 newRecord.Usage);
         }
@@ -96,7 +96,7 @@ internal sealed class AssistantFileProcessor(
 
     // A failed save, such as the assistant deleted meanwhile, is logged and
     // becomes that file's reason.
-    private async Task<AssistantFileResult> SaveAsync(Guid userId, Guid assistantId, NewKnowledgeFile newFile, CancellationToken ct)
+    private async Task<AssistantFileResult> SaveAsync(Guid userId, Guid assistantId, Guid attachmentId, NewKnowledgeFile newFile, CancellationToken ct)
     {
         KnowledgeFileSaveResult saveResult;
         try
@@ -105,7 +105,7 @@ internal sealed class AssistantFileProcessor(
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
-            logger.LogError(ex, "Could not save file {FileName} for assistant {AssistantId}.", newFile.FileName, assistantId);
+            logger.LogError(ex, "Could not save file {AttachmentId} for assistant {AssistantId}.", attachmentId, assistantId);
             return new AssistantFileResult.Rejected(NotSavedReason);
         }
 

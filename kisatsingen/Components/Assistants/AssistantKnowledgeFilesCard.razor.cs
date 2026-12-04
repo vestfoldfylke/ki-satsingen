@@ -99,10 +99,9 @@ public sealed partial class AssistantKnowledgeFilesCard : ComponentBase, IDispos
     {
         var userId = await AuthenticationService.RequireUserObjectIdentifierAsync();
         Logger.LogInformation(
-            "User {UserId} added file {FileId} named {FileName} to {Visibility} assistant {AssistantId} owned by {OwnerId} (by owner: {IsOwner})",
+            "User {UserId} added file {FileId} to {Visibility} assistant {AssistantId} owned by {OwnerId} (by owner: {IsOwner})",
             userId,
             file.Id,
-            file.FileName,
             Assistant.Visibility,
             Assistant.Id,
             Assistant.OwnerId,
