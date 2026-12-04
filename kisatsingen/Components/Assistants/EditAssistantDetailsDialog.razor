@@ -24,7 +24,8 @@
             </ds-field>
 
             <ds-field class="ds-field">
-                <label class="ds-label">Beskrivelse (valgfri)</label>
+                <label class="ds-label">Kort beskrivelse (valgfri)</label>
+                <div data-field="description">Vises i listen over assistenter</div>
                 <InputTextArea class="ds-input" rows="2" @bind-Value="Form.Description" maxlength="@Assistant.MaxDescriptionLength" />
                 <DesignsystemetValidationMessage For="() => Form.Description" />
             </ds-field>
