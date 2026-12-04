@@ -169,9 +169,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         usageRecord.Property(u => u.Department).HasMaxLength(UsageRecord.MaxDepartmentLength);
         usageRecord.HasIndex(u => new { u.UserId, u.Timestamp }).IncludeProperties(u => u.QuotaUnits);
 
-        // The usage queries read a ChatTurn row's status as a TurnStatus. Turn
-        // rows from before chats and turns were linked have no ChatId or TurnId,
-        // so only the status can be required.
+        // A ChatTurn row always records how its turn ended. Turn rows from
+        // before chats and turns were linked have no ChatId or TurnId, so only
+        // the status can be required.
         usageRecord.ToTable(t => t.HasCheckConstraint(
             UsageRecordTurnStatusConstraintName,
             $"""

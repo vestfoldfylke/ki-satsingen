@@ -2,7 +2,6 @@ using kisatsingen.AIFunctions.KnowledgeFileTools;
 using kisatsingen.AIFunctions.WebSearch;
 using kisatsingen.Authorization;
 using kisatsingen.Components;
-using kisatsingen.Components.Usage;
 using kisatsingen.Data;
 using kisatsingen.Data.Repositories;
 using kisatsingen.Security;
@@ -187,13 +186,11 @@ databaseCleanupConfigurations.Validate();
 // ─── Application services ──────────────────────────────
 builder.Services.AddSingleton<IGraphService, GraphService>();
 builder.Services.AddSingleton<IUserInfoCache, UserInfoCache>();
-builder.Services.AddSingleton<IUserUsageResolver, UserUsageResolver>();
 builder.Services.AddScoped<IAuthenticationService, AuthenticationService>();
 builder.Services.AddScoped<IChatRepository, ChatRepository>();
 builder.Services.AddScoped<IAssistantRepository, AssistantRepository>();
 builder.Services.AddScoped<IKnowledgeFileRepository>(sp =>
     new KnowledgeFileRepository(sp.GetRequiredService<IDbContextFactory<AppDbContext>>(), maxKnowledgeFileTokens));
-builder.Services.AddSingleton<IOrganizationUsageRepository, OrganizationUsageRepository>();
 builder.Services.AddSingleton<IUserUsageRepository, UserUsageRepository>();
 
 // For the warning on /chats about chats close to being deleted.
