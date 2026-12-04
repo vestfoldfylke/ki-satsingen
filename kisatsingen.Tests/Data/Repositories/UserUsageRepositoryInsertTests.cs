@@ -85,7 +85,7 @@ public sealed class UserUsageRepositoryInsertTests : IAsyncLifetime
     public async Task Stores_the_row_without_a_department_longer_than_its_column()
     {
         var user = FakeGraphService.CreateUser(UserId, "Ada");
-        user.Department = new string('x', 65);
+        user.Department = new string('x', 129);
         _graph.Users.Add(user);
 
         await InsertAsync(NewRecord());

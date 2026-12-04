@@ -11,9 +11,9 @@ public sealed class UsageRecord
     public const int MaxStatusLength = 32;
     public const int MaxKindLength = 32;
 
-    // Entra ID's own limit for companyName and department.
-    public const int MaxCompanyLength = 64;
-    public const int MaxDepartmentLength = 64;
+    // Room beyond Entra ID's limit of 64, just for safety
+    public const int MaxCompanyLength = 128;
+    public const int MaxDepartmentLength = 128;
 
     public Guid Id { get; init; }
     public required UsageKind Kind { get; init; }

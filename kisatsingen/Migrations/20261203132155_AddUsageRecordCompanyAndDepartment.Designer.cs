@@ -297,12 +297,12 @@ namespace kisatsingen.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<string>("Company")
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)");
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
 
                     b.Property<string>("Department")
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)");
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
 
                     b.Property<long?>("EstimatedInputTokens")
                         .HasColumnType("bigint");

@@ -13,15 +13,15 @@ namespace kisatsingen.Migrations
             migrationBuilder.AddColumn<string>(
                 name: "Company",
                 table: "UsageRecords",
-                type: "character varying(64)",
-                maxLength: 64,
+                type: "character varying(128)",
+                maxLength: 128,
                 nullable: true);
 
             migrationBuilder.AddColumn<string>(
                 name: "Department",
                 table: "UsageRecords",
-                type: "character varying(64)",
-                maxLength: 64,
+                type: "character varying(128)",
+                maxLength: 128,
                 nullable: true);
         }
 
