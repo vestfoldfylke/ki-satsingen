@@ -6,13 +6,13 @@ using Microsoft.AspNetCore.Components;
 
 namespace kisatsingen.Components.Pages;
 
-public partial class Usage : ComponentBase, IDisposable
+public partial class UsageStatistics : ComponentBase, IDisposable
 {
     [Inject]
     public required IOrganizationUsageRepository OrganizationUsageRepository { get; init; }
 
     [Inject]
-    public required ILogger<Usage> Logger { get; init; }
+    public required ILogger<UsageStatistics> Logger { get; init; }
 
     [Inject]
     public required IUserUsageResolver UserUsageResolver { get; init; }
