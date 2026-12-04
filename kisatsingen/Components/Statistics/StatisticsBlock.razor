@@ -1,0 +1,23 @@
+@typeparam TStatistics where TStatistics : class
+
+<section class="statistics-block" aria-busy="@(_isLoading ? "true" : null)">
+    <h2 class="ds-heading" data-size="sm">@Title</h2>
+
+    @if (_hasLoadFailed)
+    {
+        <div class="ds-alert" data-color="danger" role="alert">
+            <p class="ds-paragraph">Kunne ikke laste tallene.</p>
+            <button type="button" class="ds-button" data-variant="secondary" data-size="sm" @onclick="LoadAsync">
+                Prøv på nytt
+            </button>
+        </div>
+    }
+    else if (_statistics is null)
+    {
+        <p class="ds-paragraph">Laster …</p>
+    }
+    else
+    {
+        @ChildContent(_statistics)
+    }
+</section>

@@ -1,6 +1,9 @@
 @page "/administration/statistics"
+@using kisatsingen.Components.Statistics
 @attribute [Authorize(Policy = AuthorizationPolicies.IsAdministrator)]
 
 <div class="usage-page page-centered">
     <h1 class="ds-heading" data-size="md">Bruksstatistikk</h1>
+
+    <StatisticsFilterBar @bind-Current="Filter" />
 </div>
