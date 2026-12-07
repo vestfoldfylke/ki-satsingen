@@ -352,6 +352,8 @@ namespace kisatsingen.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Timestamp");
+
                     b.HasIndex("AssistantId", "Timestamp")
                         .HasFilter("\"AssistantId\" IS NOT NULL");
 
