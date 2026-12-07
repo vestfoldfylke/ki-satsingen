@@ -1,0 +1,64 @@
+@using kisatsingen.Services.Usage
+
+<StatisticsBlock TStatistics="UsageQuotaDistribution" Title="Bruksgrense" Filter="Filter" Load="LoadAsync">
+    @{ var month = FormatMonth(context); }
+
+    <div class="usage-quota-figures">
+        <div class="ds-card usage-quota-figure" data-color="accent" data-size="sm">
+            <p class="ds-heading" data-size="lg">@context.CountUsersReaching(LimitInForce)</p>
+            <p class="ds-paragraph">@(context.IsInProgress ? "har nådd bruksgrensen" : "nådde bruksgrensen")</p>
+        </div>
+
+        @if (context.IsInProgress)
+        {
+            <div class="ds-card usage-quota-figure" data-color="accent" data-size="sm">
+                @if (context.CountUsersProjectedToReach(LimitInForce) is int projected)
+                {
+                    <p class="ds-heading" data-size="lg">@projected</p>
+                    <p class="ds-paragraph">ligger an til å nå den før månedsskiftet</p>
+                }
+                else
+                {
+                    <p class="ds-heading" data-size="lg" aria-hidden="true">–</p>
+                    <p class="ds-paragraph">For tidlig i måneden til å anslå hvor mange som når grensen</p>
+                }
+            </div>
+        }
+    </div>
+
+    @if (context.UserCount > 0)
+    {
+        <details class="ds-details" data-color="neutral">
+            <summary>Vis fordeling for @month</summary>
+            <div class="usage-quota-distribution">
+                <ds-field class="ds-field">
+                    <label class="ds-label">Se fordelingen med en annen grense</label>
+                    <div data-field="description">Det du velger her, endrer ikke grensen for brukerne.</div>
+                    <select class="ds-input" data-width="auto" @bind="_selectedLimitPercent">
+                        @foreach (var limitPercent in SelectableLimitPercents)
+                        {
+                            <option value="@limitPercent">@FormatLimitChoice(limitPercent)</option>
+                        }
+                    </select>
+                </ds-field>
+
+                <p class="ds-paragraph">Hvor mye brukerne har brukt av @FormatLimit(_selectedLimitPercent):</p>
+
+                <table class="ds-table usage-quota-bands">
+                    <tbody>
+                        @foreach (var band in context.CountUsersPerBand(LimitToShow))
+                        {
+                            <tr>
+                                <th scope="row">@FormatBand(band)</th>
+                                <td>
+                                    <meter min="0" max="@context.UserCount" value="@band.UserCount" aria-hidden="true"></meter>
+                                </td>
+                                <td>@band.UserCount</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </details>
+    }
+</StatisticsBlock>

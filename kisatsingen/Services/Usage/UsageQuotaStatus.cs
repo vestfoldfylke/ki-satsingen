@@ -14,8 +14,8 @@ public sealed record UsageQuotaStatus(
     public const int RunningLowThresholdPercent = 80;
 
     // Two busy hours early in the period would forecast an absurd pace. A
-    // share, not a day count, so it holds for any length of period.
-    private const double MinimumElapsedShareForForecast = 0.25;
+    // fraction, not a day count, so it holds for any length of period.
+    private const double MinimumElapsedFractionOfPeriod = 0.25;
 
     // Rounded down, so 100 shows only once the quota is used up; capped, since
     // a turn already running finishes past the limit.
@@ -31,7 +31,12 @@ public sealed record UsageQuotaStatus(
         return new UsageQuotaStatus(spentQuotaUnits, limitQuotaUnits, period, level, projectedRunOutAt);
     }
 
-    private static UsageQuotaLevel ClassifyLevel(long spentQuotaUnits, long limitQuotaUnits) => spentQuotaUnits switch
+    // Before MinimumElapsedFractionOfPeriod of the period has passed, a pace
+    // says too little to forecast from.
+    public static bool HasElapsedEnoughToForecast(UsageQuotaPeriod period, DateTimeOffset now) =>
+        (now - period.Start).Ticks >= period.Length.Ticks * MinimumElapsedFractionOfPeriod;
+
+    public static UsageQuotaLevel ClassifyLevel(long spentQuotaUnits, long limitQuotaUnits) => spentQuotaUnits switch
     {
         var spent when spent >= limitQuotaUnits => UsageQuotaLevel.Exhausted,
         var spent when spent * FullPercent >= limitQuotaUnits * RunningLowThresholdPercent => UsageQuotaLevel.RunningLow,
@@ -44,13 +49,12 @@ public sealed record UsageQuotaStatus(
     // overflow a TimeSpan.
     private static DateTimeOffset? ProjectRunOutAt(long spentQuotaUnits, long limitQuotaUnits, UsageQuotaPeriod period, DateTimeOffset now)
     {
-        var elapsed = now - period.Start;
-        if (spentQuotaUnits <= 0 || elapsed.Ticks < period.Length.Ticks * MinimumElapsedShareForForecast)
+        if (spentQuotaUnits <= 0 || !HasElapsedEnoughToForecast(period, now))
         {
             return null;
         }
 
-        var ticksUntilRunOut = elapsed.Ticks * ((double)limitQuotaUnits / spentQuotaUnits);
+        var ticksUntilRunOut = (now - period.Start).Ticks * ((double)limitQuotaUnits / spentQuotaUnits);
         return ticksUntilRunOut < period.Length.Ticks
             ? period.Start + TimeSpan.FromTicks((long)ticksUntilRunOut)
             : null;

@@ -1,6 +1,6 @@
 <ds-field class="ds-field statistics-filter-bar">
     <label class="ds-label">Måned</label>
-    <select class="ds-input" @bind:get="SelectedMonthIndex" @bind:set="SelectMonthAsync">
+    <select class="ds-input" data-width="auto" @bind:get="SelectedMonthIndex" @bind:set="SelectMonthAsync">
         @for (var index = 0; index < _months.Count; index++)
         {
             <option value="@index">@FormatMonth(_months[index])</option>
