@@ -31,7 +31,6 @@ using Microsoft.Identity.Web;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Npgsql;
 using Prometheus;
-using Radzen;
 using Vestfold.Extensions.Logging;
 using Vestfold.Extensions.Metrics;
 
@@ -204,11 +203,6 @@ builder.Services.AddHostedService(sp => new DatabaseCleanupBackgroundService(
         sp.GetRequiredService<IDbContextFactory<AppDbContext>>(),
         sp.GetRequiredService<ILogger<DatabaseCleanupRepository>>()),
     sp.GetRequiredService<ILogger<DatabaseCleanupBackgroundService>>()));
-
-// Radzen Charts depend on scoped UI services (TooltipService et al.) injected
-// via [Inject] into RadzenChart. AddRadzenComponents() is Radzen's canonical
-// one-liner that registers all of them.
-builder.Services.AddRadzenComponents();
 
 builder.Services.AddScoped<ChatManager>();
 builder.Services.AddScoped<ChatSession>();
