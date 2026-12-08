@@ -188,6 +188,41 @@ html {
     flex-wrap: wrap;
     gap: var(--ds-size-2);
 }
+
+/* Statistics blocks: global, so figures and details look and line up the same
+   in every block. auto-fill, not auto-fit: a block with one figure keeps the
+   column width of a block with four. */
+.statistics-figures {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+    gap: var(--ds-size-4);
+}
+
+.statistics-figure {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-size-4);
+}
+
+.statistics-figure > * {
+    margin: 0;
+}
+
+.statistics-figure-comparison {
+    color: var(--ds-color-neutral-text-subtle);
+}
+
+.statistics-details {
+    margin-block-start: var(--ds-size-4);
+}
+
+/* start, not stretch: a table keeps its content width, so each figure stays
+   next to its meter. */
+.statistics-details-content {
+    display: grid;
+    justify-items: start;
+    gap: var(--ds-size-4);
+}
 /* Hidden from sight but not from the keyboard or screen readers, which
    display:none would take it out of. Global because it is also used on child
    components, which a component's scoped CSS cannot reach. */

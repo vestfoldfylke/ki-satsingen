@@ -1,0 +1,76 @@
+using kisatsingen.Data;
+using kisatsingen.Data.Entities;
+using kisatsingen.Data.Repositories;
+using kisatsingen.Services.Chat;
+using kisatsingen.Services.Usage;
+using Microsoft.EntityFrameworkCore;
+using Xunit;
+
+namespace kisatsingen.Tests.Data.Repositories;
+
+[Collection(PostgresCollection.Name)]
+public sealed class UsageStatisticsRepositoryTests(PostgresFixture fixture) : IAsyncLifetime
+{
+    private static readonly Guid UserId = Guid.Parse("11111111-1111-1111-1111-111111111111");
+    private static readonly Guid OtherUserId = Guid.Parse("22222222-2222-2222-2222-222222222222");
+
+    private static readonly UsageStatisticsFilter December = new(
+        new DateTimeOffset(2026, 11, 30, 23, 0, 0, TimeSpan.Zero),
+        new DateTimeOffset(2026, 12, 31, 23, 0, 0, TimeSpan.Zero));
+
+    private IDbContextFactory<AppDbContext> Factory => fixture.Factory;
+
+    private UsageStatisticsRepository Repo => new(Factory);
+
+    public Task InitializeAsync() => fixture.ResetAsync();
+
+    public Task DisposeAsync() => Task.CompletedTask;
+
+    private async Task SeedRowAsync(Guid userId, DateTimeOffset timestamp, long? quotaUnits, string? company = null, string? department = null)
+    {
+        await using var db = await Factory.CreateDbContextAsync();
+        db.UsageRecords.Add(new UsageRecord
+        {
+            Id = Guid.NewGuid(),
+            Kind = UsageKind.ChatTurn,
+            UserId = userId,
+            Company = company,
+            Department = department,
+            Timestamp = timestamp,
+            Provider = "openai",
+            ModelId = "gpt-5-mini",
+            Status = TurnStatus.Completed,
+            QuotaUnits = quotaUnits
+        });
+        await db.SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task Sums_each_user_s_rows_inside_the_span_per_unit()
+    {
+        await SeedRowAsync(UserId, December.Start, quotaUnits: 100, "Utdanning", "Fagopplæring");
+        await SeedRowAsync(UserId, December.End.AddMicroseconds(-1), quotaUnits: 20, "Utdanning", "Fagopplæring");
+        await SeedRowAsync(UserId, December.Start.AddDays(2), quotaUnits: null, "Utdanning", "Skoleutvikling");
+        await SeedRowAsync(UserId, December.Start.AddMicroseconds(-1), quotaUnits: 4_000, "Utdanning", "Fagopplæring");
+        await SeedRowAsync(UserId, December.End, quotaUnits: 4_000, "Utdanning", "Fagopplæring");
+
+        var spends = await Repo.GetSpendPerUserAndUnitAsync(December, CancellationToken.None);
+
+        Assert.Equal(
+            [new UnitSpend(UserId, "Utdanning", "Fagopplæring", 120), new UnitSpend(UserId, "Utdanning", "Skoleutvikling", 0)],
+            spends.OrderByDescending(spend => spend.QuotaUnits));
+    }
+
+    [Fact]
+    public async Task Counts_each_user_with_a_row_inside_the_span_once()
+    {
+        await SeedRowAsync(UserId, December.Start, quotaUnits: 10);
+        await SeedRowAsync(UserId, December.Start.AddDays(1), quotaUnits: 10);
+        await SeedRowAsync(OtherUserId, December.Start.AddDays(2), quotaUnits: null);
+        await SeedRowAsync(Guid.NewGuid(), December.End, quotaUnits: 10);
+
+        var activeUserCount = await Repo.CountActiveUsersAsync(December, CancellationToken.None);
+
+        Assert.Equal(2, activeUserCount);
+    }
+}

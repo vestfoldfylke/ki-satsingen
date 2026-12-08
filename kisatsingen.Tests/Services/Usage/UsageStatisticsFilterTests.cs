@@ -27,5 +27,35 @@ public sealed class UsageStatisticsFilterTests
         Assert.Equal((ParseUtc("2025-11-30T23:00:00Z"), ParseUtc("2025-12-31T23:00:00Z")), (previous.Start, previous.End));
     }
 
+    [Fact]
+    public void Compares_with_all_of_the_month_before_once_the_month_has_ended()
+    {
+        var december = UsageStatisticsFilter.ForMonthContaining(ParseUtc("2026-12-15T12:00:00Z"));
+
+        var span = december.ForSameSpanOfPreviousMonth(asOf: ParseUtc("2027-01-02T12:00:00Z"));
+
+        Assert.Equal(december.ForPreviousMonth(), span);
+    }
+
+    [Fact]
+    public void Compares_with_as_much_of_the_month_before_as_has_passed_of_the_month()
+    {
+        var december = UsageStatisticsFilter.ForMonthContaining(ParseUtc("2026-12-15T12:00:00Z"));
+
+        var span = december.ForSameSpanOfPreviousMonth(asOf: ParseUtc("2026-12-07T12:00:00Z"));
+
+        Assert.Equal((ParseUtc("2026-10-31T23:00:00Z"), ParseUtc("2026-11-07T12:00:00Z")), (span.Start, span.End));
+    }
+
+    [Fact]
+    public void Cuts_the_span_at_the_end_of_a_shorter_month_before()
+    {
+        var march = UsageStatisticsFilter.ForMonthContaining(ParseUtc("2026-03-15T12:00:00Z"));
+
+        var span = march.ForSameSpanOfPreviousMonth(asOf: ParseUtc("2026-03-31T12:00:00Z"));
+
+        Assert.Equal(march.ForPreviousMonth(), span);
+    }
+
     private static DateTimeOffset ParseUtc(string time) => DateTimeOffset.Parse(time, CultureInfo.InvariantCulture);
 }

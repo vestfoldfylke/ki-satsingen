@@ -234,6 +234,7 @@ usageQuotaOptions.Validate();
 builder.Services.AddSingleton(usageQuotaOptions);
 builder.Services.AddSingleton<UsageQuota>();
 builder.Services.AddSingleton<UsageQuotaStatisticsRepository>();
+builder.Services.AddSingleton<UsageStatisticsRepository>();
 
 // ─── Knowledge-file pipeline ───────────────────────────
 builder.Services.AddKnowledgeFilePipeline(builder.Configuration, maxKnowledgeFileTokens);

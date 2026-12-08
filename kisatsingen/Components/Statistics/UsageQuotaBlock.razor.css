@@ -1,33 +1,3 @@
-/* auto-fill, not auto-fit: a block with one figure keeps the column width of
-   a block with four, so figures line up from block to block. */
-.usage-quota-figures {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
-    gap: var(--ds-size-4);
-}
-
-.usage-quota-figure {
-    display: flex;
-    align-items: center;
-    gap: var(--ds-size-4);
-}
-
-.usage-quota-figure > p {
-    margin: 0;
-}
-
-.ds-details {
-    margin-block-start: var(--ds-size-4);
-}
-
-/* start, not stretch: the table keeps its content width, so each count stays
-   next to its meter. */
-.usage-quota-distribution {
-    display: grid;
-    justify-items: start;
-    gap: var(--ds-size-4);
-}
-
 .usage-quota-bands {
     width: auto;
 }

@@ -3,15 +3,15 @@
 <StatisticsBlock TStatistics="UsageQuotaDistribution" Title="Bruksgrense" Filter="Filter" Load="LoadAsync">
     @{ var month = FormatMonth(context); }
 
-    <div class="usage-quota-figures">
-        <div class="ds-card usage-quota-figure" data-color="accent" data-size="sm">
+    <div class="statistics-figures">
+        <div class="ds-card statistics-figure" data-color="accent" data-size="sm">
             <p class="ds-heading" data-size="lg">@context.CountUsersReaching(LimitInForce)</p>
             <p class="ds-paragraph">@(context.IsInProgress ? "har nådd bruksgrensen" : "nådde bruksgrensen")</p>
         </div>
 
         @if (context.IsInProgress)
         {
-            <div class="ds-card usage-quota-figure" data-color="accent" data-size="sm">
+            <div class="ds-card statistics-figure" data-color="accent" data-size="sm">
                 @if (context.CountUsersProjectedToReach(LimitInForce) is int projected)
                 {
                     <p class="ds-heading" data-size="lg">@projected</p>
@@ -28,9 +28,9 @@
 
     @if (context.UserCount > 0)
     {
-        <details class="ds-details" data-color="neutral">
+        <details class="ds-details statistics-details" data-color="neutral">
             <summary>Vis fordeling for @month</summary>
-            <div class="usage-quota-distribution">
+            <div class="statistics-details-content">
                 <ds-field class="ds-field">
                     <label class="ds-label">Se fordelingen med en annen grense</label>
                     <div data-field="description">Det du velger her, endrer ikke grensen for brukerne.</div>

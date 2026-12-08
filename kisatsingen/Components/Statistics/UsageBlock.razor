@@ -1,0 +1,59 @@
+@using kisatsingen.Services.Usage
+
+<StatisticsBlock TStatistics="UsageOverview" Title="Bruk" Filter="Filter" Load="LoadAsync">
+    @{ var all = context.ByUnit.All; }
+
+    <div class="statistics-figures">
+        <div class="ds-card statistics-figure" data-color="accent" data-size="sm">
+            <p class="ds-heading" data-size="lg">@all.ActiveUserCount</p>
+            <div>
+                <p class="ds-paragraph">aktive brukere</p>
+                <p class="ds-paragraph statistics-figure-comparison" data-size="sm">
+                    @FormatSpan(context.ComparisonSpan): @context.ComparisonActiveUserCount
+                </p>
+            </div>
+        </div>
+    </div>
+
+    @if (all.QuotaUnits > 0)
+    {
+        <details class="ds-details statistics-details" data-color="neutral">
+            <summary>Vis bruk per enhet for @FormatMonth(context.Filter)</summary>
+            <div class="statistics-details-content">
+                <p class="ds-paragraph">
+                    Enhetene er Company og Department fra Entra ID.
+                    Enheter med under @UsageByUnit.MinimumGroupSize aktive brukere vises ikke hver for seg, men er med i tallene.
+                </p>
+
+                <table class="ds-table usage-units">
+                    <thead>
+                        <tr>
+                            <th scope="col">Enhet</th>
+                            <th scope="col">Aktive brukere</th>
+                            <th scope="col" colspan="2">Andel av bruken</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in ListRows(context.ByUnit))
+                        {
+                            <tr>
+                                <th scope="row">
+                                    @if (row.Company is not null)
+                                    {
+                                        <span class="ds-paragraph usage-unit-company" data-size="sm">@row.Company</span>
+                                    }
+                                    @row.Name
+                                </th>
+                                <td>@row.Usage.ActiveUserCount</td>
+                                <td>
+                                    <meter min="0" max="@all.QuotaUnits" value="@row.Usage.QuotaUnits" aria-hidden="true"></meter>
+                                </td>
+                                <td>@FormatShare(row.Usage.QuotaUnits, all.QuotaUnits)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </details>
+    }
+</StatisticsBlock>
