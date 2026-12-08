@@ -9,41 +9,21 @@
     }
 
     <div class="statistics-figures">
-        <div class="ds-card statistics-figure" data-color="accent" data-size="sm">
-            <p class="ds-heading" data-size="lg">@FormatCount(chats.ChatCount)</p>
-            <div>
-                <p class="ds-paragraph">samtaler</p>
-                <p class="ds-paragraph statistics-figure-comparison" data-size="sm">
-                    @comparisonSpan: @FormatCount(comparisonChats.ChatCount)
-                </p>
-            </div>
-        </div>
+        <StatisticsFigure Value="@FormatCount(chats.ChatCount)" Label="samtaler">
+            <StatisticsFigureNote>@comparisonSpan: @FormatCount(comparisonChats.ChatCount)</StatisticsFigureNote>
+        </StatisticsFigure>
 
-        <div class="ds-card statistics-figure" data-color="accent" data-size="sm">
-            <p class="ds-heading" data-size="lg">@FormatCount(chats.MessageCount)</p>
-            <div>
-                <p class="ds-paragraph">meldinger totalt</p>
-                <p class="ds-paragraph statistics-figure-comparison" data-size="sm">
-                    @comparisonSpan: @FormatCount(comparisonChats.MessageCount)
-                </p>
-            </div>
-        </div>
+        <StatisticsFigure Value="@FormatCount(chats.MessageCount)" Label="meldinger totalt">
+            <StatisticsFigureNote>@comparisonSpan: @FormatCount(comparisonChats.MessageCount)</StatisticsFigureNote>
+        </StatisticsFigure>
 
-        <div class="ds-card statistics-figure" data-color="accent" data-size="sm">
-            <p class="ds-heading" data-size="lg">@FormatCount(chats.MessagesWithWebSearchCount)</p>
-            <div>
-                <p class="ds-paragraph">meldinger som brukte nettsøk</p>
-                @if (chats.MessageCount > 0)
-                {
-                    <p class="ds-paragraph statistics-figure-comparison" data-size="sm">
-                        @FormatShare(chats.MessagesWithWebSearchCount, chats.MessageCount) av meldingene
-                    </p>
-                }
-                <p class="ds-paragraph statistics-figure-comparison" data-size="sm">
-                    @comparisonSpan: @FormatCount(comparisonChats.MessagesWithWebSearchCount)
-                </p>
-            </div>
-        </div>
+        <StatisticsFigure Value="@FormatCount(chats.MessagesWithWebSearchCount)" Label="meldinger som brukte nettsøk">
+            @if (chats.MessageCount > 0)
+            {
+                <StatisticsFigureNote>@FormatShare(chats.MessagesWithWebSearchCount, chats.MessageCount) av meldingene</StatisticsFigureNote>
+            }
+            <StatisticsFigureNote>@comparisonSpan: @FormatCount(comparisonChats.MessagesWithWebSearchCount)</StatisticsFigureNote>
+        </StatisticsFigure>
     </div>
 
     @if (chats.MessageCount > 0)

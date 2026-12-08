@@ -1,0 +1,28 @@
+<div class="ds-card statistics-figure" data-color="accent" data-size="sm">
+    @if (Value is null)
+    {
+        <p class="ds-heading" data-size="lg" aria-hidden="true">–</p>
+    }
+    else
+    {
+        <p class="ds-heading" data-size="lg">@Value</p>
+    }
+    <div>
+        <p class="ds-paragraph">@Label</p>
+        @ChildContent
+    </div>
+</div>
+
+@code {
+    // Null when there is no number to show: it shows "–", hidden from screen
+    // readers, and the label stays.
+    [Parameter, EditorRequired]
+    public required string? Value { get; set; }
+
+    [Parameter, EditorRequired]
+    public required string Label { get; set; }
+
+    // Shown under the label.
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}

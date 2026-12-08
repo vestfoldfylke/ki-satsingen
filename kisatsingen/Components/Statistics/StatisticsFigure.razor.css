@@ -1,0 +1,10 @@
+.statistics-figure {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-size-4);
+}
+
+/* The number and its text sit side by side, spaced only by the gap. */
+.statistics-figure > * {
+    margin: 0;
+}

@@ -189,27 +189,13 @@ html {
     gap: var(--ds-size-2);
 }
 
-/* Statistics blocks: global, so figures and details look and line up the same
-   in every block. auto-fill, not auto-fit: a block with one figure keeps the
-   column width of a block with four. */
+/* Statistics blocks: global, so the figure grid and the details look and line
+   up the same in every block. auto-fill, not auto-fit: a block with one
+   figure keeps the column width of a block with four. */
 .statistics-figures {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
     gap: var(--ds-size-4);
-}
-
-.statistics-figure {
-    display: flex;
-    align-items: center;
-    gap: var(--ds-size-4);
-}
-
-.statistics-figure > * {
-    margin: 0;
-}
-
-.statistics-figure-comparison {
-    color: var(--ds-color-neutral-text-subtle);
 }
 
 .statistics-details {

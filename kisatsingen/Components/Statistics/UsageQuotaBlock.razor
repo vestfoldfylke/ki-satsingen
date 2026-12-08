@@ -5,25 +5,21 @@
     @{ var month = FormatMonth(context.Filter); }
 
     <div class="statistics-figures">
-        <div class="ds-card statistics-figure" data-color="accent" data-size="sm">
-            <p class="ds-heading" data-size="lg">@FormatCount(context.CountUsersReaching(LimitInForce))</p>
-            <p class="ds-paragraph">@(context.IsInProgress ? "har nådd bruksgrensen" : "nådde bruksgrensen")</p>
-        </div>
+        <StatisticsFigure
+            Value="@FormatCount(context.CountUsersReaching(LimitInForce))"
+            Label="@(context.IsInProgress ? "har nådd bruksgrensen" : "nådde bruksgrensen")"
+        />
 
         @if (context.IsInProgress)
         {
-            <div class="ds-card statistics-figure" data-color="accent" data-size="sm">
-                @if (context.CountUsersProjectedToReach(LimitInForce) is int projected)
-                {
-                    <p class="ds-heading" data-size="lg">@FormatCount(projected)</p>
-                    <p class="ds-paragraph">ligger an til å nå den før månedsskiftet</p>
-                }
-                else
-                {
-                    <p class="ds-heading" data-size="lg" aria-hidden="true">–</p>
-                    <p class="ds-paragraph">For tidlig i måneden til å anslå hvor mange som når grensen</p>
-                }
-            </div>
+            @if (context.CountUsersProjectedToReach(LimitInForce) is int projected)
+            {
+                <StatisticsFigure Value="@FormatCount(projected)" Label="ligger an til å nå den før månedsskiftet" />
+            }
+            else
+            {
+                <StatisticsFigure Value="@null" Label="For tidlig i måneden til å anslå hvor mange som når grensen" />
+            }
         }
     </div>
 

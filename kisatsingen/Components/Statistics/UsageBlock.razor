@@ -13,79 +13,45 @@
     }
 
     <div class="statistics-figures">
-        <div class="ds-card statistics-figure" data-color="accent" data-size="sm">
-            <p class="ds-heading" data-size="lg">@FormatCount(activity.ActiveUserCount)</p>
-            <div>
-                <p class="ds-paragraph">aktive brukere</p>
-                <p class="ds-paragraph statistics-figure-comparison" data-size="sm">
-                    @comparisonSpan: @FormatCount(context.ComparisonActivity.ActiveUserCount)
-                </p>
-            </div>
-        </div>
+        <StatisticsFigure Value="@FormatCount(activity.ActiveUserCount)" Label="aktive brukere">
+            <StatisticsFigureNote>@comparisonSpan: @FormatCount(context.ComparisonActivity.ActiveUserCount)</StatisticsFigureNote>
+        </StatisticsFigure>
 
-        <div class="ds-card statistics-figure" data-color="accent" data-size="sm">
-            @if (hasReachedRegularDayCount)
+        <StatisticsFigure
+            Value="@(hasReachedRegularDayCount ? FormatCount(activity.RegularUserCount) : null)"
+            Label="@($"{used} vfKI minst {UserActivity.RegularDayCount} dager")"
+        >
+            @if (!hasReachedRegularDayCount)
             {
-                <p class="ds-heading" data-size="lg">@FormatCount(activity.RegularUserCount)</p>
+                <StatisticsFigureNote>Vises fra @UserActivity.RegularDayCount. @month</StatisticsFigureNote>
             }
             else
             {
-                <p class="ds-heading" data-size="lg" aria-hidden="true">–</p>
+                @if (activity.ActiveUserCount > 0)
+                {
+                    <StatisticsFigureNote>@FormatShare(activity.RegularUserCount, activity.ActiveUserCount) av aktive brukere</StatisticsFigureNote>
+                }
+                <StatisticsFigureNote>@comparisonSpan: @FormatCount(context.ComparisonActivity.RegularUserCount)</StatisticsFigureNote>
             }
-            <div>
-                <p class="ds-paragraph">@used vfKI minst @UserActivity.RegularDayCount dager</p>
-                @if (!hasReachedRegularDayCount)
-                {
-                    <p class="ds-paragraph statistics-figure-comparison" data-size="sm">
-                        Vises fra @UserActivity.RegularDayCount. @month
-                    </p>
-                }
-                else
-                {
-                    @if (activity.ActiveUserCount > 0)
-                    {
-                        <p class="ds-paragraph statistics-figure-comparison" data-size="sm">
-                            @FormatShare(activity.RegularUserCount, activity.ActiveUserCount) av aktive brukere
-                        </p>
-                    }
-                    <p class="ds-paragraph statistics-figure-comparison" data-size="sm">
-                        @comparisonSpan: @FormatCount(context.ComparisonActivity.RegularUserCount)
-                    </p>
-                }
-            </div>
-        </div>
+        </StatisticsFigure>
 
-        <div class="ds-card statistics-figure" data-color="accent" data-size="sm">
-            @if (hasReachedFrequentDayCount)
+        <StatisticsFigure
+            Value="@(hasReachedFrequentDayCount ? FormatCount(activity.FrequentUserCount) : null)"
+            Label="@($"{used} vfKI minst {UserActivity.FrequentDayCount} dager")"
+        >
+            @if (!hasReachedFrequentDayCount)
             {
-                <p class="ds-heading" data-size="lg">@FormatCount(activity.FrequentUserCount)</p>
+                <StatisticsFigureNote>Vises fra @UserActivity.FrequentDayCount. @month</StatisticsFigureNote>
             }
             else
             {
-                <p class="ds-heading" data-size="lg" aria-hidden="true">–</p>
+                @if (activity.ActiveUserCount > 0)
+                {
+                    <StatisticsFigureNote>@FormatShare(activity.FrequentUserCount, activity.ActiveUserCount) av aktive brukere</StatisticsFigureNote>
+                }
+                <StatisticsFigureNote>@comparisonSpan: @FormatCount(context.ComparisonActivity.FrequentUserCount)</StatisticsFigureNote>
             }
-            <div>
-                <p class="ds-paragraph">@used vfKI minst @UserActivity.FrequentDayCount dager</p>
-                @if (!hasReachedFrequentDayCount)
-                {
-                    <p class="ds-paragraph statistics-figure-comparison" data-size="sm">
-                        Vises fra @UserActivity.FrequentDayCount. @month
-                    </p>
-                }
-                else
-                {
-                    @if (activity.ActiveUserCount > 0)
-                    {
-                        <p class="ds-paragraph statistics-figure-comparison" data-size="sm">
-                            @FormatShare(activity.FrequentUserCount, activity.ActiveUserCount) av aktive brukere
-                        </p>
-                    }
-                    <p class="ds-paragraph statistics-figure-comparison" data-size="sm">
-                        @comparisonSpan: @FormatCount(context.ComparisonActivity.FrequentUserCount)
-                    </p>
-                }
-            </div>
-        </div>
+        </StatisticsFigure>
     </div>
 
     @if (all.QuotaUnits > 0)
