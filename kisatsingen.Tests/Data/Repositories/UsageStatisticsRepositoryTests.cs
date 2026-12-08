@@ -45,6 +45,77 @@ public sealed class UsageStatisticsRepositoryTests(PostgresFixture fixture) : IA
         await db.SaveChangesAsync();
     }
 
+    private async Task SeedRowOfKindAsync(
+        UsageKind kind,
+        DateTimeOffset timestamp,
+        Guid? chatId = null,
+        string modelId = "gpt-6-luna",
+        int webSearchCount = 1)
+    {
+        await using var db = await Factory.CreateDbContextAsync();
+        db.UsageRecords.Add(new UsageRecord
+        {
+            Id = Guid.NewGuid(),
+            Kind = kind,
+            UserId = UserId,
+            ChatId = chatId ?? Guid.NewGuid(),
+            Timestamp = timestamp,
+            Provider = "OpenAI",
+            ModelId = modelId,
+            Status = kind == UsageKind.ChatTurn ? TurnStatus.Completed : null,
+            WebSearchCount = kind == UsageKind.WebSearch ? webSearchCount : null,
+        });
+        await db.SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task Counts_each_chat_with_a_message_inside_the_span_once()
+    {
+        var chatId = Guid.NewGuid();
+        await SeedRowOfKindAsync(UsageKind.ChatTurn, December.Start, chatId);
+        await SeedRowOfKindAsync(UsageKind.ChatTurn, December.Start.AddDays(1), chatId);
+        await SeedRowOfKindAsync(UsageKind.ChatTurn, December.End.AddMicroseconds(-1));
+        await SeedRowOfKindAsync(UsageKind.ChatTurn, December.End);
+        await SeedRowOfKindAsync(UsageKind.WebSearch, December.Start.AddDays(1));
+
+        var chats = await Repo.CountChatsAsync(December, CancellationToken.None);
+
+        Assert.Equal(2, chats.ChatCount);
+    }
+
+    [Fact]
+    public async Task Counts_the_chat_turns_inside_the_span_as_messages_per_model()
+    {
+        await SeedRowOfKindAsync(UsageKind.ChatTurn, December.Start, modelId: "gpt-6-luna");
+        await SeedRowOfKindAsync(UsageKind.ChatTurn, December.End.AddMicroseconds(-1), modelId: "gpt-6-luna");
+        await SeedRowOfKindAsync(UsageKind.ChatTurn, December.Start.AddDays(1), modelId: "gpt-6-mini");
+        await SeedRowOfKindAsync(UsageKind.ChatTurn, December.Start.AddMicroseconds(-1));
+        await SeedRowOfKindAsync(UsageKind.ChatTurn, December.End);
+        await SeedRowOfKindAsync(UsageKind.WebSearch, December.Start.AddDays(1));
+        await SeedRowOfKindAsync(UsageKind.KnowledgeFileConversion, December.Start.AddDays(1));
+
+        var chats = await Repo.CountChatsAsync(December, CancellationToken.None);
+
+        Assert.Equal(
+            [new ModelMessageCount("OpenAI", "gpt-6-luna", 2), new ModelMessageCount("OpenAI", "gpt-6-mini", 1)],
+            chats.MessagesPerModel.OrderByDescending(model => model.MessageCount));
+    }
+
+    [Fact]
+    public async Task Counts_the_web_search_rows_with_searches_inside_the_span_as_messages_with_web_search()
+    {
+        await SeedRowOfKindAsync(UsageKind.WebSearch, December.Start, webSearchCount: 1);
+        await SeedRowOfKindAsync(UsageKind.WebSearch, December.End.AddMicroseconds(-1), webSearchCount: 3);
+        await SeedRowOfKindAsync(UsageKind.WebSearch, December.Start.AddDays(1), webSearchCount: 0);
+        await SeedRowOfKindAsync(UsageKind.WebSearch, December.Start.AddMicroseconds(-1));
+        await SeedRowOfKindAsync(UsageKind.WebSearch, December.End);
+        await SeedRowOfKindAsync(UsageKind.ChatTurn, December.Start.AddDays(1));
+
+        var chats = await Repo.CountChatsAsync(December, CancellationToken.None);
+
+        Assert.Equal(2, chats.MessagesWithWebSearchCount);
+    }
+
     [Fact]
     public async Task Sums_each_user_s_rows_inside_the_span_per_unit()
     {

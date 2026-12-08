@@ -1,4 +1,5 @@
 @using kisatsingen.Services.Usage
+@using static StatisticsText
 
 <StatisticsBlock TStatistics="UsageOverview" Title="Bruk" Filter="Filter" Load="LoadAsync">
     @{
@@ -13,11 +14,11 @@
 
     <div class="statistics-figures">
         <div class="ds-card statistics-figure" data-color="accent" data-size="sm">
-            <p class="ds-heading" data-size="lg">@activity.ActiveUserCount</p>
+            <p class="ds-heading" data-size="lg">@FormatCount(activity.ActiveUserCount)</p>
             <div>
                 <p class="ds-paragraph">aktive brukere</p>
                 <p class="ds-paragraph statistics-figure-comparison" data-size="sm">
-                    @comparisonSpan: @context.ComparisonActivity.ActiveUserCount
+                    @comparisonSpan: @FormatCount(context.ComparisonActivity.ActiveUserCount)
                 </p>
             </div>
         </div>
@@ -25,7 +26,7 @@
         <div class="ds-card statistics-figure" data-color="accent" data-size="sm">
             @if (hasReachedRegularDayCount)
             {
-                <p class="ds-heading" data-size="lg">@activity.RegularUserCount</p>
+                <p class="ds-heading" data-size="lg">@FormatCount(activity.RegularUserCount)</p>
             }
             else
             {
@@ -48,7 +49,7 @@
                         </p>
                     }
                     <p class="ds-paragraph statistics-figure-comparison" data-size="sm">
-                        @comparisonSpan: @context.ComparisonActivity.RegularUserCount
+                        @comparisonSpan: @FormatCount(context.ComparisonActivity.RegularUserCount)
                     </p>
                 }
             </div>
@@ -57,7 +58,7 @@
         <div class="ds-card statistics-figure" data-color="accent" data-size="sm">
             @if (hasReachedFrequentDayCount)
             {
-                <p class="ds-heading" data-size="lg">@activity.FrequentUserCount</p>
+                <p class="ds-heading" data-size="lg">@FormatCount(activity.FrequentUserCount)</p>
             }
             else
             {
@@ -80,7 +81,7 @@
                         </p>
                     }
                     <p class="ds-paragraph statistics-figure-comparison" data-size="sm">
-                        @comparisonSpan: @context.ComparisonActivity.FrequentUserCount
+                        @comparisonSpan: @FormatCount(context.ComparisonActivity.FrequentUserCount)
                     </p>
                 }
             </div>
@@ -116,7 +117,7 @@
                                     }
                                     @row.Name
                                 </th>
-                                <td>@row.Usage.ActiveUserCount</td>
+                                <td>@FormatCount(row.Usage.ActiveUserCount)</td>
                                 <td>
                                     <meter min="0" max="@all.QuotaUnits" value="@row.Usage.QuotaUnits" aria-hidden="true"></meter>
                                 </td>

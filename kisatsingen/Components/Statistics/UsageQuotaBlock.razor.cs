@@ -1,5 +1,4 @@
 using kisatsingen.Data.Repositories;
-using kisatsingen.Services;
 using kisatsingen.Services.Usage;
 using Microsoft.AspNetCore.Components;
 
@@ -34,9 +33,6 @@ public partial class UsageQuotaBlock : ComponentBase
 
         return new UsageQuotaDistribution(filter, quotaUnitsPerUser, spentAsOf);
     }
-
-    private static string FormatMonth(UsageQuotaDistribution distribution) =>
-        DateTimeService.GetTimeZonedDateTimeOffsetString(distribution.Filter.Start, "MMMM yyyy");
 
     private static string FormatLimitChoice(int limitPercent) =>
         limitPercent == UsageQuotaStatus.FullPercent ? "Dagens grense (100 %)" : $"{limitPercent} %";

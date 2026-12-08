@@ -1,11 +1,12 @@
 @using kisatsingen.Services.Usage
+@using static StatisticsText
 
 <StatisticsBlock TStatistics="UsageQuotaDistribution" Title="Bruksgrense" Filter="Filter" Load="LoadAsync">
-    @{ var month = FormatMonth(context); }
+    @{ var month = FormatMonth(context.Filter); }
 
     <div class="statistics-figures">
         <div class="ds-card statistics-figure" data-color="accent" data-size="sm">
-            <p class="ds-heading" data-size="lg">@context.CountUsersReaching(LimitInForce)</p>
+            <p class="ds-heading" data-size="lg">@FormatCount(context.CountUsersReaching(LimitInForce))</p>
             <p class="ds-paragraph">@(context.IsInProgress ? "har nådd bruksgrensen" : "nådde bruksgrensen")</p>
         </div>
 
@@ -14,7 +15,7 @@
             <div class="ds-card statistics-figure" data-color="accent" data-size="sm">
                 @if (context.CountUsersProjectedToReach(LimitInForce) is int projected)
                 {
-                    <p class="ds-heading" data-size="lg">@projected</p>
+                    <p class="ds-heading" data-size="lg">@FormatCount(projected)</p>
                     <p class="ds-paragraph">ligger an til å nå den før månedsskiftet</p>
                 }
                 else
@@ -53,7 +54,7 @@
                                 <td>
                                     <meter min="0" max="@context.UserCount" value="@band.UserCount" aria-hidden="true"></meter>
                                 </td>
-                                <td>@band.UserCount</td>
+                                <td>@FormatCount(band.UserCount)</td>
                             </tr>
                         }
                     </tbody>

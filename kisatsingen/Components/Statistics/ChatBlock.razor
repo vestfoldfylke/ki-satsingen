@@ -1,0 +1,79 @@
+@using kisatsingen.Services.Usage
+@using static StatisticsText
+
+<StatisticsBlock TStatistics="ChatOverview" Title="Samtaler" Filter="Filter" Load="LoadAsync">
+    @{
+        var chats = context.Chats;
+        var comparisonChats = context.ComparisonChats;
+        var comparisonSpan = FormatSpan(context.ComparisonSpan);
+    }
+
+    <div class="statistics-figures">
+        <div class="ds-card statistics-figure" data-color="accent" data-size="sm">
+            <p class="ds-heading" data-size="lg">@FormatCount(chats.ChatCount)</p>
+            <div>
+                <p class="ds-paragraph">samtaler</p>
+                <p class="ds-paragraph statistics-figure-comparison" data-size="sm">
+                    @comparisonSpan: @FormatCount(comparisonChats.ChatCount)
+                </p>
+            </div>
+        </div>
+
+        <div class="ds-card statistics-figure" data-color="accent" data-size="sm">
+            <p class="ds-heading" data-size="lg">@FormatCount(chats.MessageCount)</p>
+            <div>
+                <p class="ds-paragraph">meldinger totalt</p>
+                <p class="ds-paragraph statistics-figure-comparison" data-size="sm">
+                    @comparisonSpan: @FormatCount(comparisonChats.MessageCount)
+                </p>
+            </div>
+        </div>
+
+        <div class="ds-card statistics-figure" data-color="accent" data-size="sm">
+            <p class="ds-heading" data-size="lg">@FormatCount(chats.MessagesWithWebSearchCount)</p>
+            <div>
+                <p class="ds-paragraph">meldinger som brukte nettsøk</p>
+                @if (chats.MessageCount > 0)
+                {
+                    <p class="ds-paragraph statistics-figure-comparison" data-size="sm">
+                        @FormatShare(chats.MessagesWithWebSearchCount, chats.MessageCount) av meldingene
+                    </p>
+                }
+                <p class="ds-paragraph statistics-figure-comparison" data-size="sm">
+                    @comparisonSpan: @FormatCount(comparisonChats.MessagesWithWebSearchCount)
+                </p>
+            </div>
+        </div>
+    </div>
+
+    @if (chats.MessageCount > 0)
+    {
+        <details class="ds-details statistics-details" data-color="neutral">
+            <summary>Vis meldinger per modell for @FormatMonth(context.Filter)</summary>
+            <div class="statistics-details-content">
+                <table class="ds-table chat-models">
+                    <thead>
+                        <tr>
+                            <th scope="col">Modell</th>
+                            <th scope="col">Meldinger</th>
+                            <th scope="col" colspan="2">Andel av meldingene</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var model in ListModelRows(chats))
+                        {
+                            <tr>
+                                <th scope="row">@model.Name</th>
+                                <td>@FormatCount(model.MessageCount)</td>
+                                <td>
+                                    <meter min="0" max="@chats.MessageCount" value="@model.MessageCount" aria-hidden="true"></meter>
+                                </td>
+                                <td>@FormatShare(model.MessageCount, chats.MessageCount)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </details>
+    }
+</StatisticsBlock>
