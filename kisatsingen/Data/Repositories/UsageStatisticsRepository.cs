@@ -1,3 +1,4 @@
+using kisatsingen.Services;
 using kisatsingen.Services.Usage;
 using Microsoft.EntityFrameworkCore;
 
@@ -18,14 +19,20 @@ public sealed class UsageStatisticsRepository(IDbContextFactory<AppDbContext> fa
             .ToListAsync(ct);
     }
 
-    public async Task<int> CountActiveUsersAsync(UsageStatisticsFilter filter, CancellationToken ct)
+    public async Task<IReadOnlyList<UserDay>> ListUserDaysAsync(UsageStatisticsFilter filter, CancellationToken ct)
     {
         await using var db = await factory.CreateDbContextAsync(ct);
 
-        return await db.UsageRecords
+        var userDays = await db.UsageRecords
             .Where(u => u.Timestamp >= filter.Start && u.Timestamp < filter.End)
-            .Select(u => u.UserId)
+            .Select(u => new
+            {
+                u.UserId,
+                Day = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeBySystemTimeZoneId(u.Timestamp.UtcDateTime, DateTimeService.OsloTimeZoneId)),
+            })
             .Distinct()
-            .CountAsync(ct);
+            .ToListAsync(ct);
+
+        return [.. userDays.Select(userDay => new UserDay(userDay.UserId, userDay.Day))];
     }
 }

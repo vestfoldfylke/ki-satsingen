@@ -62,15 +62,19 @@ public sealed class UsageStatisticsRepositoryTests(PostgresFixture fixture) : IA
     }
 
     [Fact]
-    public async Task Counts_each_user_with_a_row_inside_the_span_once()
+    public async Task Lists_each_user_s_days_in_oslo_inside_the_span_once()
     {
         await SeedRowAsync(UserId, December.Start, quotaUnits: 10);
-        await SeedRowAsync(UserId, December.Start.AddDays(1), quotaUnits: 10);
-        await SeedRowAsync(OtherUserId, December.Start.AddDays(2), quotaUnits: null);
+        await SeedRowAsync(UserId, December.Start.AddHours(23).AddMinutes(59), quotaUnits: 10);
+        await SeedRowAsync(UserId, December.Start.AddDays(1), quotaUnits: null);
+        await SeedRowAsync(OtherUserId, December.End.AddMicroseconds(-1), quotaUnits: 10);
+        await SeedRowAsync(Guid.NewGuid(), December.Start.AddMicroseconds(-1), quotaUnits: 10);
         await SeedRowAsync(Guid.NewGuid(), December.End, quotaUnits: 10);
 
-        var activeUserCount = await Repo.CountActiveUsersAsync(December, CancellationToken.None);
+        var userDays = await Repo.ListUserDaysAsync(December, CancellationToken.None);
 
-        Assert.Equal(2, activeUserCount);
+        Assert.Equal(
+            [new UserDay(UserId, new DateOnly(2026, 12, 1)), new UserDay(UserId, new DateOnly(2026, 12, 2)), new UserDay(OtherUserId, new DateOnly(2026, 12, 31))],
+            userDays.OrderBy(userDay => userDay.Day));
     }
 }

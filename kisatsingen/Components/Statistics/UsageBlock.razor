@@ -1,16 +1,88 @@
 @using kisatsingen.Services.Usage
 
 <StatisticsBlock TStatistics="UsageOverview" Title="Bruk" Filter="Filter" Load="LoadAsync">
-    @{ var all = context.ByUnit.All; }
+    @{
+        var all = context.ByUnit.All;
+        var activity = context.Activity;
+        var comparisonSpan = FormatSpan(context.ComparisonSpan);
+        var used = context.IsInProgress ? "har brukt" : "brukte";
+        var month = FormatMonth(context.Filter);
+        var hasReachedRegularDayCount = context.HasReachedDayOfMonth(UserActivity.RegularDayCount);
+        var hasReachedFrequentDayCount = context.HasReachedDayOfMonth(UserActivity.FrequentDayCount);
+    }
 
     <div class="statistics-figures">
         <div class="ds-card statistics-figure" data-color="accent" data-size="sm">
-            <p class="ds-heading" data-size="lg">@all.ActiveUserCount</p>
+            <p class="ds-heading" data-size="lg">@activity.ActiveUserCount</p>
             <div>
                 <p class="ds-paragraph">aktive brukere</p>
                 <p class="ds-paragraph statistics-figure-comparison" data-size="sm">
-                    @FormatSpan(context.ComparisonSpan): @context.ComparisonActiveUserCount
+                    @comparisonSpan: @context.ComparisonActivity.ActiveUserCount
                 </p>
+            </div>
+        </div>
+
+        <div class="ds-card statistics-figure" data-color="accent" data-size="sm">
+            @if (hasReachedRegularDayCount)
+            {
+                <p class="ds-heading" data-size="lg">@activity.RegularUserCount</p>
+            }
+            else
+            {
+                <p class="ds-heading" data-size="lg" aria-hidden="true">–</p>
+            }
+            <div>
+                <p class="ds-paragraph">@used vfKI minst @UserActivity.RegularDayCount dager</p>
+                @if (!hasReachedRegularDayCount)
+                {
+                    <p class="ds-paragraph statistics-figure-comparison" data-size="sm">
+                        Vises fra @UserActivity.RegularDayCount. @month
+                    </p>
+                }
+                else
+                {
+                    @if (activity.ActiveUserCount > 0)
+                    {
+                        <p class="ds-paragraph statistics-figure-comparison" data-size="sm">
+                            @FormatShare(activity.RegularUserCount, activity.ActiveUserCount) av aktive brukere
+                        </p>
+                    }
+                    <p class="ds-paragraph statistics-figure-comparison" data-size="sm">
+                        @comparisonSpan: @context.ComparisonActivity.RegularUserCount
+                    </p>
+                }
+            </div>
+        </div>
+
+        <div class="ds-card statistics-figure" data-color="accent" data-size="sm">
+            @if (hasReachedFrequentDayCount)
+            {
+                <p class="ds-heading" data-size="lg">@activity.FrequentUserCount</p>
+            }
+            else
+            {
+                <p class="ds-heading" data-size="lg" aria-hidden="true">–</p>
+            }
+            <div>
+                <p class="ds-paragraph">@used vfKI minst @UserActivity.FrequentDayCount dager</p>
+                @if (!hasReachedFrequentDayCount)
+                {
+                    <p class="ds-paragraph statistics-figure-comparison" data-size="sm">
+                        Vises fra @UserActivity.FrequentDayCount. @month
+                    </p>
+                }
+                else
+                {
+                    @if (activity.ActiveUserCount > 0)
+                    {
+                        <p class="ds-paragraph statistics-figure-comparison" data-size="sm">
+                            @FormatShare(activity.FrequentUserCount, activity.ActiveUserCount) av aktive brukere
+                        </p>
+                    }
+                    <p class="ds-paragraph statistics-figure-comparison" data-size="sm">
+                        @comparisonSpan: @context.ComparisonActivity.FrequentUserCount
+                    </p>
+                }
             </div>
         </div>
     </div>

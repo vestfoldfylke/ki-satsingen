@@ -194,7 +194,7 @@ html {
    column width of a block with four. */
 .statistics-figures {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
     gap: var(--ds-size-4);
 }
 

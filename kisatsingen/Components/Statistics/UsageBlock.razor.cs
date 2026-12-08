@@ -24,11 +24,19 @@ public partial class UsageBlock : ComponentBase
 
     private async Task<UsageOverview> LoadAsync(UsageStatisticsFilter filter, CancellationToken ct)
     {
-        var comparisonSpan = filter.ForSameSpanOfPreviousMonth(DateTimeOffset.UtcNow);
+        var asOf = DateTimeOffset.UtcNow;
+        var comparisonSpan = filter.ForSameSpanOfPreviousMonth(asOf);
         var spends = await Repository.GetSpendPerUserAndUnitAsync(filter, ct);
-        var comparisonActiveUserCount = await Repository.CountActiveUsersAsync(comparisonSpan, ct);
+        var userDays = await Repository.ListUserDaysAsync(filter, ct);
+        var comparisonUserDays = await Repository.ListUserDaysAsync(comparisonSpan, ct);
 
-        return new UsageOverview(filter, UsageByUnit.Calculate(spends), comparisonSpan, comparisonActiveUserCount);
+        return new UsageOverview(
+            filter,
+            asOf,
+            UsageByUnit.Calculate(spends),
+            UserActivity.Count(userDays),
+            comparisonSpan,
+            UserActivity.Count(comparisonUserDays));
     }
 
     private static IEnumerable<UnitRow> ListRows(UsageByUnit byUnit)
@@ -67,10 +75,10 @@ public partial class UsageBlock : ComponentBase
         return lastDay == 1 ? $"1. {month}" : $"1.–{lastDay}. {month}";
     }
 
-    // "under 1 %" rather than "0 %" for a unit that used something.
-    private static string FormatShare(long quotaUnits, long allQuotaUnits)
+    // "under 1 %" rather than "0 %" for a part that isn't zero.
+    private static string FormatShare(long part, long whole)
     {
-        var percent = (double)quotaUnits * UsageQuotaStatus.FullPercent / allQuotaUnits;
-        return quotaUnits > 0 && percent < SmallestRoundedSharePercent ? "under 1 %" : $"{Math.Round(percent, MidpointRounding.AwayFromZero)} %";
+        var percent = (double)part * UsageQuotaStatus.FullPercent / whole;
+        return part > 0 && percent < SmallestRoundedSharePercent ? "under 1 %" : $"{Math.Round(percent, MidpointRounding.AwayFromZero)} %";
     }
 }
