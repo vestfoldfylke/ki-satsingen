@@ -36,22 +36,26 @@ public partial class UsageBlock : ComponentBase
             UserActivity.Count(comparisonUserDays));
     }
 
-    private static IEnumerable<UnitRow> ListRows(UsageByUnit byUnit)
+    private static IReadOnlyList<UnitRow> ListRows(UsageByUnit byUnit)
     {
-        foreach (var department in byUnit.Departments)
-        {
-            var name = department.IsSmallDepartments ? SmallUnitsName : department.Department ?? "Uten Department";
-            yield return new UnitRow(department.Company, name, department.Usage);
-        }
+        List<UnitRow> rows =
+        [
+            .. byUnit.Departments.Select(department => new UnitRow(
+                department.Company,
+                department.IsSmallDepartments ? SmallUnitsName : department.Department ?? "Uten Department",
+                department.Usage)),
+        ];
 
         if (byUnit.SmallUnits is { } smallUnits)
         {
-            yield return new UnitRow(Company: null, SmallUnitsName, smallUnits);
+            rows.Add(new UnitRow(Company: null, SmallUnitsName, smallUnits));
         }
 
         if (byUnit.UnknownUnit is { } unknownUnit)
         {
-            yield return new UnitRow(Company: null, "Ukjent enhet", unknownUnit);
+            rows.Add(new UnitRow(Company: null, "Ukjent enhet", unknownUnit));
         }
+
+        return rows;
     }
 }
