@@ -50,15 +50,18 @@ public sealed class UsageStatisticsRepositoryTests(PostgresFixture fixture) : IA
         DateTimeOffset timestamp,
         Guid? chatId = null,
         string modelId = "gpt-6-luna",
-        int webSearchCount = 1)
+        int webSearchCount = 1,
+        Guid? userId = null,
+        Guid? assistantId = null)
     {
         await using var db = await Factory.CreateDbContextAsync();
         db.UsageRecords.Add(new UsageRecord
         {
             Id = Guid.NewGuid(),
             Kind = kind,
-            UserId = UserId,
+            UserId = userId ?? UserId,
             ChatId = chatId ?? Guid.NewGuid(),
+            AssistantId = assistantId,
             Timestamp = timestamp,
             Provider = "OpenAI",
             ModelId = modelId,
@@ -66,6 +69,76 @@ public sealed class UsageStatisticsRepositoryTests(PostgresFixture fixture) : IA
             WebSearchCount = kind == UsageKind.WebSearch ? webSearchCount : null,
         });
         await db.SaveChangesAsync();
+    }
+
+    private async Task<Guid> SeedAssistantAsync(string name, AssistantVisibility visibility, DateTimeOffset? createdAt = null)
+    {
+        await using var db = await Factory.CreateDbContextAsync();
+        var assistant = new Assistant
+        {
+            Id = Guid.NewGuid(),
+            OwnerId = UserId,
+            Name = name,
+            Visibility = visibility,
+            CreatedAt = createdAt ?? December.Start,
+            UpdatedAt = createdAt ?? December.Start,
+        };
+        db.Assistants.Add(assistant);
+        await db.SaveChangesAsync();
+        return assistant.Id;
+    }
+
+    [Fact]
+    public async Task Lists_each_user_s_chats_and_messages_per_assistant_inside_the_span_with_the_assistant_as_it_is_now()
+    {
+        var sharedId = await SeedAssistantAsync("Klarspråkhjelpen", AssistantVisibility.Organization);
+        var deletedId = Guid.NewGuid();
+        var chatId = Guid.NewGuid();
+        await SeedRowOfKindAsync(UsageKind.ChatTurn, December.Start, chatId, userId: UserId, assistantId: sharedId);
+        await SeedRowOfKindAsync(UsageKind.ChatTurn, December.Start.AddDays(1), chatId, userId: UserId, assistantId: sharedId);
+        await SeedRowOfKindAsync(UsageKind.ChatTurn, December.End.AddMicroseconds(-1), userId: UserId, assistantId: sharedId);
+        await SeedRowOfKindAsync(UsageKind.ChatTurn, December.Start.AddDays(1), userId: OtherUserId, assistantId: sharedId);
+        await SeedRowOfKindAsync(UsageKind.ChatTurn, December.Start.AddDays(1), userId: OtherUserId, assistantId: deletedId);
+        await SeedRowOfKindAsync(UsageKind.ChatTurn, December.Start.AddDays(2), userId: OtherUserId, assistantId: deletedId);
+        await SeedRowOfKindAsync(UsageKind.ChatTurn, December.End, assistantId: sharedId);
+        await SeedRowOfKindAsync(UsageKind.WebSearch, December.Start.AddDays(1), assistantId: sharedId);
+        await SeedRowOfKindAsync(UsageKind.ChatTurn, December.Start.AddDays(1));
+
+        var userUsages = await Repo.ListAssistantUserUsagesAsync(December, CancellationToken.None);
+
+        Assert.Equal(
+            [
+                new AssistantUserUsage(sharedId, "Klarspråkhjelpen", AssistantVisibility.Organization, UserId, IsOwner: true, ChatCount: 2, MessageCount: 3),
+                new AssistantUserUsage(deletedId, Name: null, Visibility: null, OtherUserId, IsOwner: false, ChatCount: 2, MessageCount: 2),
+                new AssistantUserUsage(sharedId, "Klarspråkhjelpen", AssistantVisibility.Organization, OtherUserId, IsOwner: false, ChatCount: 1, MessageCount: 1),
+            ],
+            userUsages.OrderByDescending(usage => usage.MessageCount));
+    }
+
+    [Fact]
+    public async Task Counts_the_private_assistants_created_before_the_given_time()
+    {
+        await SeedAssistantAsync("Min assistent", AssistantVisibility.Private, createdAt: December.Start);
+        await SeedAssistantAsync("Mitt utkast", AssistantVisibility.Private, createdAt: December.End.AddMicroseconds(-1));
+        await SeedAssistantAsync("Mitt nye utkast", AssistantVisibility.Private, createdAt: December.End);
+        await SeedAssistantAsync("Klarspråkhjelpen", AssistantVisibility.Organization, createdAt: December.Start);
+
+        var privateAssistantCount = await Repo.CountPrivateAssistantsAsync(createdBefore: December.End, CancellationToken.None);
+
+        Assert.Equal(2, privateAssistantCount);
+    }
+
+    [Fact]
+    public async Task Counts_the_chat_turns_inside_the_span_as_messages()
+    {
+        await SeedRowOfKindAsync(UsageKind.ChatTurn, December.Start);
+        await SeedRowOfKindAsync(UsageKind.ChatTurn, December.End.AddMicroseconds(-1));
+        await SeedRowOfKindAsync(UsageKind.ChatTurn, December.End);
+        await SeedRowOfKindAsync(UsageKind.WebSearch, December.Start.AddDays(1));
+
+        var messageCount = await Repo.CountMessagesAsync(December, CancellationToken.None);
+
+        Assert.Equal(2, messageCount);
     }
 
     [Fact]

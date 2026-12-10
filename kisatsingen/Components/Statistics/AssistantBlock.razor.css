@@ -1,0 +1,11 @@
+.assistant-usage {
+    width: auto;
+}
+
+.assistant-usage tbody th {
+    font-weight: normal;
+}
+
+.assistant-usage td {
+    text-align: end;
+}
