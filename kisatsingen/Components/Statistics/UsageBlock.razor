@@ -13,7 +13,10 @@
     }
 
     <div class="statistics-figures">
-        <StatisticsFigure Value="@FormatCount(activity.ActiveUserCount)" Label="aktive brukere">
+        <StatisticsFigure
+            Value="@FormatCount(activity.ActiveUserCount)"
+            Label="@($"{used} vfKI minst 1 dag")"
+        >
             <StatisticsFigureNote>@comparisonSpan: @FormatCount(context.ComparisonActivity.ActiveUserCount)</StatisticsFigureNote>
         </StatisticsFigure>
 
@@ -29,7 +32,7 @@
             {
                 @if (activity.ActiveUserCount > 0)
                 {
-                    <StatisticsFigureNote>@FormatShare(activity.RegularUserCount, activity.ActiveUserCount) av aktive brukere</StatisticsFigureNote>
+                    <StatisticsFigureNote>@FormatShare(activity.RegularUserCount, activity.ActiveUserCount) av brukerne</StatisticsFigureNote>
                 }
                 <StatisticsFigureNote>@comparisonSpan: @FormatCount(context.ComparisonActivity.RegularUserCount)</StatisticsFigureNote>
             }
@@ -47,7 +50,7 @@
             {
                 @if (activity.ActiveUserCount > 0)
                 {
-                    <StatisticsFigureNote>@FormatShare(activity.FrequentUserCount, activity.ActiveUserCount) av aktive brukere</StatisticsFigureNote>
+                    <StatisticsFigureNote>@FormatShare(activity.FrequentUserCount, activity.ActiveUserCount) av brukerne</StatisticsFigureNote>
                 }
                 <StatisticsFigureNote>@comparisonSpan: @FormatCount(context.ComparisonActivity.FrequentUserCount)</StatisticsFigureNote>
             }
@@ -61,14 +64,14 @@
             <div class="statistics-details-content">
                 <p class="ds-paragraph">
                     Enhetene er Company og Department fra Entra ID.
-                    Enheter med under @UsageByUnit.MinimumGroupSize aktive brukere vises ikke hver for seg, men er med i tallene.
+                    Enheter med under @UsageByUnit.MinimumGroupSize brukere vises ikke hver for seg, men er med i tallene.
                 </p>
 
                 <table class="ds-table usage-units">
                     <thead>
                         <tr>
                             <th scope="col">Enhet</th>
-                            <th scope="col">Aktive brukere</th>
+                            <th scope="col">Brukere</th>
                             <th scope="col" colspan="2">Andel av bruken</th>
                         </tr>
                     </thead>
