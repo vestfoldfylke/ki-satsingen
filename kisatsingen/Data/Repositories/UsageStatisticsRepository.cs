@@ -114,15 +114,15 @@ public sealed class UsageStatisticsRepository(IDbContextFactory<AppDbContext> fa
             .Where(u => u.Timestamp >= filter.Start && u.Timestamp < filter.End)
             .GroupBy(u => new { u.Provider, u.Kind })
             .Select(rows => new ProviderKindTokens(
-                rows.Key.Provider,
-                rows.Key.Kind,
-                rows.Sum(u => u.InputTokens) ?? 0,
-                rows.Sum(u => u.EstimatedInputTokens) ?? 0,
-                rows.Count(u => u.CachedInputTokens != null) == 0 ? null : rows.Sum(u => u.CachedInputTokens),
-                rows.Sum(u => u.OutputTokens) ?? 0,
-                rows.Sum(u => u.EstimatedOutputTokens) ?? 0,
-                rows.Count(u => u.ReasoningTokens != null) == 0 ? null : rows.Sum(u => u.ReasoningTokens),
-                rows.Sum(u => (long?)u.WebSearchCount) ?? 0))
+                Provider: rows.Key.Provider,
+                Kind: rows.Key.Kind,
+                InputTokens: rows.Sum(u => u.InputTokens) ?? 0,
+                EstimatedInputTokens: rows.Sum(u => u.EstimatedInputTokens) ?? 0,
+                CachedInputTokens: rows.Count(u => u.CachedInputTokens != null) == 0 ? null : rows.Sum(u => u.CachedInputTokens),
+                OutputTokens: rows.Sum(u => u.OutputTokens) ?? 0,
+                EstimatedOutputTokens: rows.Sum(u => u.EstimatedOutputTokens) ?? 0,
+                ReasoningTokens: rows.Count(u => u.ReasoningTokens != null) == 0 ? null : rows.Sum(u => u.ReasoningTokens),
+                WebSearchCount: rows.Sum(u => (long?)u.WebSearchCount) ?? 0))
             .ToListAsync(ct);
     }
 
