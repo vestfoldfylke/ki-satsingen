@@ -1,0 +1,13 @@
+.usage-details {
+    width: auto;
+}
+
+.usage-details td {
+    text-align: end;
+}
+
+/* The provider row heads its group, so it stays semibold; the rows under it
+   read as its lines. */
+.usage-details th[scope="row"] {
+    font-weight: normal;
+}

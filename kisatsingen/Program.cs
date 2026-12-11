@@ -2,7 +2,6 @@ using kisatsingen.AIFunctions.KnowledgeFileTools;
 using kisatsingen.AIFunctions.WebSearch;
 using kisatsingen.Authorization;
 using kisatsingen.Components;
-using kisatsingen.Components.Usage;
 using kisatsingen.Data;
 using kisatsingen.Data.Repositories;
 using kisatsingen.Security;
@@ -32,7 +31,6 @@ using Microsoft.Identity.Web;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Npgsql;
 using Prometheus;
-using Radzen;
 using Vestfold.Extensions.Logging;
 using Vestfold.Extensions.Metrics;
 
@@ -187,13 +185,11 @@ databaseCleanupConfigurations.Validate();
 // ─── Application services ──────────────────────────────
 builder.Services.AddSingleton<IGraphService, GraphService>();
 builder.Services.AddSingleton<IUserInfoCache, UserInfoCache>();
-builder.Services.AddSingleton<IUserUsageResolver, UserUsageResolver>();
 builder.Services.AddScoped<IAuthenticationService, AuthenticationService>();
 builder.Services.AddScoped<IChatRepository, ChatRepository>();
 builder.Services.AddScoped<IAssistantRepository, AssistantRepository>();
 builder.Services.AddScoped<IKnowledgeFileRepository>(sp =>
     new KnowledgeFileRepository(sp.GetRequiredService<IDbContextFactory<AppDbContext>>(), maxKnowledgeFileTokens));
-builder.Services.AddSingleton<IOrganizationUsageRepository, OrganizationUsageRepository>();
 builder.Services.AddSingleton<IUserUsageRepository, UserUsageRepository>();
 
 // For the warning on /chats about chats close to being deleted.
@@ -207,11 +203,6 @@ builder.Services.AddHostedService(sp => new DatabaseCleanupBackgroundService(
         sp.GetRequiredService<IDbContextFactory<AppDbContext>>(),
         sp.GetRequiredService<ILogger<DatabaseCleanupRepository>>()),
     sp.GetRequiredService<ILogger<DatabaseCleanupBackgroundService>>()));
-
-// Radzen Charts depend on scoped UI services (TooltipService et al.) injected
-// via [Inject] into RadzenChart. AddRadzenComponents() is Radzen's canonical
-// one-liner that registers all of them.
-builder.Services.AddRadzenComponents();
 
 builder.Services.AddScoped<ChatManager>();
 builder.Services.AddScoped<ChatSession>();
@@ -242,6 +233,8 @@ usageQuotaOptions.Validate();
 
 builder.Services.AddSingleton(usageQuotaOptions);
 builder.Services.AddSingleton<UsageQuota>();
+builder.Services.AddSingleton<UsageQuotaStatisticsRepository>();
+builder.Services.AddSingleton<UsageStatisticsRepository>();
 
 // ─── Knowledge-file pipeline ───────────────────────────
 builder.Services.AddKnowledgeFilePipeline(builder.Configuration, maxKnowledgeFileTokens);

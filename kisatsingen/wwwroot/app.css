@@ -32,12 +32,6 @@
 }
 
 :root {
-    /* The usage needs DS styling when we're using dark mode and light mode */
-    --rz-text-color: var(--ds-color-neutral-text-default);
-    --rz-text-secondary-color: var(--ds-color-neutral-text-subtle);
-    --rz-base-background-color: var(--ds-color-neutral-background-default);
-    --rz-chart-axis-color: var(--ds-color-neutral-border-subtle);
-
     /* The transcript and the composer share one column width on every chat
        page, or the composer stops lining up with the messages above it and
        moves when a new chat becomes a conversation. */
@@ -49,14 +43,6 @@
 html, body {
     font-family: var(--ds-font-family);
     margin: 0;
-}
-
-/* Radzen's base stylesheet styles input outside any cascade layer, which beats
-   every Designsystemet rule, since they are all layered. revert-layer hands
-   these properties back to Designsystemet. */
-input {
-    color: revert-layer;
-    font-size: revert-layer;
 }
 
 h1, h2, h3, h4, h5, h6, blockquote, .heading-font {
@@ -201,6 +187,27 @@ html {
     display: flex;
     flex-wrap: wrap;
     gap: var(--ds-size-2);
+}
+
+/* Statistics blocks: global, so the figure grid and the details look and line
+   up the same in every block. auto-fill, not auto-fit: a block with one
+   figure keeps the column width of a block with four. */
+.statistics-figures {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+    gap: var(--ds-size-4);
+}
+
+.statistics-details {
+    margin-block-start: var(--ds-size-4);
+}
+
+/* start, not stretch: a table keeps its content width, so each figure stays
+   next to its meter. */
+.statistics-details-content {
+    display: grid;
+    justify-items: start;
+    gap: var(--ds-size-4);
 }
 /* Hidden from sight but not from the keyboard or screen readers, which
    display:none would take it out of. Global because it is also used on child

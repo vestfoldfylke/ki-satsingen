@@ -1,0 +1,7 @@
+.statistics-block {
+    margin-block-end: var(--ds-size-8);
+}
+
+.statistics-block > h2 {
+    margin-block-end: var(--ds-size-4);
+}

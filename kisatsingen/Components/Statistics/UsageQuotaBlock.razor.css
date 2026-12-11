@@ -1,0 +1,8 @@
+.usage-quota-bands {
+    width: auto;
+}
+
+.usage-quota-bands meter {
+    width: 16rem;
+    max-width: 40vw;
+}

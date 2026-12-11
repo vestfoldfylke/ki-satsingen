@@ -1,0 +1,16 @@
+.chat-models {
+    width: auto;
+}
+
+.chat-models tbody th {
+    font-weight: normal;
+}
+
+.chat-models td {
+    text-align: end;
+}
+
+.chat-models meter {
+    width: 12rem;
+    max-width: 30vw;
+}

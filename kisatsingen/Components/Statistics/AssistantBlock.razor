@@ -1,0 +1,65 @@
+@using kisatsingen.Services.Usage
+@using static StatisticsText
+
+<StatisticsBlock TStatistics="AssistantOverview" Title="Assistenter" Filter="Filter" Load="LoadAsync">
+    @{
+        var all = context.ByAssistant.All;
+        var comparison = context.ComparisonByAssistant;
+        var comparisonSpan = FormatSpan(context.ComparisonSpan);
+        var rows = ListRows(context.ByAssistant);
+    }
+
+    <div class="statistics-figures">
+        <StatisticsFigure Value="@FormatCount(all.ChatCount)" Label="samtaler med assistenter">
+            <StatisticsFigureNote>@comparisonSpan: @FormatCount(comparison.All.ChatCount)</StatisticsFigureNote>
+        </StatisticsFigure>
+
+        <StatisticsFigure Value="@FormatCount(all.MessageCount)" Label="meldinger med assistenter">
+            @if (context.MessageCount > 0)
+            {
+                <StatisticsFigureNote>@FormatShare(all.MessageCount, context.MessageCount) av alle meldinger</StatisticsFigureNote>
+            }
+            <StatisticsFigureNote>@comparisonSpan: @FormatCount(comparison.All.MessageCount)</StatisticsFigureNote>
+        </StatisticsFigure>
+
+        <StatisticsFigure Value="@FormatCount(context.ByAssistant.PrivateInUseCount)" Label="private assistenter i bruk">
+            <StatisticsFigureNote>av @FormatCount(context.PrivateAssistantCount) totalt</StatisticsFigureNote>
+            <StatisticsFigureNote>@comparisonSpan: @FormatCount(comparison.PrivateInUseCount)</StatisticsFigureNote>
+        </StatisticsFigure>
+    </div>
+
+    @if (rows.Count > 0)
+    {
+        <details class="ds-details statistics-details" data-color="neutral">
+            <summary>Vis bruk per assistent for @FormatMonth(context.Filter)</summary>
+            <div class="statistics-details-content">
+                <p class="ds-paragraph">
+                    Eierens egen bruk av en felles assistent er ikke med i tabellen, så testing ikke teller med.
+                    Private assistenter vises aldri med navn.
+                </p>
+
+                <table class="ds-table assistant-usage">
+                    <thead>
+                        <tr>
+                            <th scope="col">Assistent</th>
+                            <th scope="col">Brukere</th>
+                            <th scope="col">Samtaler</th>
+                            <th scope="col">Meldinger</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in rows)
+                        {
+                            <tr>
+                                <th scope="row">@row.Name</th>
+                                <td>@FormatCount(row.Usage.ActiveUserCount)</td>
+                                <td>@FormatCount(row.Usage.ChatCount)</td>
+                                <td>@FormatCount(row.Usage.MessageCount)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </details>
+    }
+</StatisticsBlock>

@@ -1,0 +1,49 @@
+@using kisatsingen.Services.Usage
+@using static StatisticsText
+
+<StatisticsBlock TStatistics="UsageDetailsOverview" Title="Bruksdetaljer" Filter="Filter" Load="LoadAsync">
+    @if (context.Providers.Count == 0)
+    {
+        <p class="ds-paragraph">Ingen bruk i @FormatMonth(context.Filter).</p>
+    }
+    else
+    {
+        <details class="ds-details statistics-details" data-color="neutral">
+            <summary>Vis bruksdetaljer for @FormatMonth(context.Filter)</summary>
+            <div class="statistics-details-content">
+                <p class="ds-paragraph">
+                    Når et svar stoppes eller feiler, rapporterer ikke leverandøren bruken, så vi anslår den.
+                    Andelen fra cache og resonnering gjelder bare bruken leverandøren har rapportert.
+                </p>
+
+                <table class="ds-table usage-details">
+                    <thead>
+                        <tr>
+                            <th scope="col"><span class="visually-hidden">Bruk</span></th>
+                            <th scope="col">Totalt</th>
+                            <th scope="col">Anslått av oss</th>
+                            <th scope="col">Andel</th>
+                        </tr>
+                    </thead>
+                    @foreach (var provider in context.Providers)
+                    {
+                        <tbody>
+                            <tr>
+                                <th scope="rowgroup" colspan="4">@provider.Provider</th>
+                            </tr>
+                            @foreach (var row in ListRows(provider))
+                            {
+                                <tr>
+                                    <th scope="row">@row.Label</th>
+                                    <td>@FormatCount(row.Total)</td>
+                                    <td>@(row.Estimated is { } estimated ? FormatCount(estimated) : null)</td>
+                                    <td>@row.Share</td>
+                                </tr>
+                            }
+                        </tbody>
+                    }
+                </table>
+            </div>
+        </details>
+    }
+</StatisticsBlock>

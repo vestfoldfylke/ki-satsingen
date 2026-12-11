@@ -1,0 +1,24 @@
+.usage-units {
+    width: auto;
+}
+
+/* The unit heads each row, but in normal weight: semibold on every row would
+   drown the numbers. */
+.usage-units tbody th {
+    font-weight: normal;
+}
+
+/* The company on its own line above the department, as context. */
+.usage-unit-company {
+    display: block;
+    color: var(--ds-color-neutral-text-subtle);
+}
+
+.usage-units td {
+    text-align: end;
+}
+
+.usage-units meter {
+    width: 12rem;
+    max-width: 30vw;
+}

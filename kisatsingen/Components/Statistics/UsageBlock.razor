@@ -1,0 +1,101 @@
+@using kisatsingen.Services.Usage
+@using static StatisticsText
+
+<StatisticsBlock TStatistics="UsageOverview" Title="Bruk" Filter="Filter" Load="LoadAsync">
+    @{
+        var all = context.ByUnit.All;
+        var activity = context.Activity;
+        var comparisonSpan = FormatSpan(context.ComparisonSpan);
+        var used = context.IsInProgress ? "har brukt" : "brukte";
+        var month = FormatMonth(context.Filter);
+        var hasReachedRegularDayCount = context.HasReachedDayOfMonth(UserActivity.RegularDayCount);
+        var hasReachedFrequentDayCount = context.HasReachedDayOfMonth(UserActivity.FrequentDayCount);
+    }
+
+    <div class="statistics-figures">
+        <StatisticsFigure
+            Value="@FormatCount(activity.ActiveUserCount)"
+            Label="@($"{used} vfKI minst 1 dag")"
+        >
+            <StatisticsFigureNote>@comparisonSpan: @FormatCount(context.ComparisonActivity.ActiveUserCount)</StatisticsFigureNote>
+        </StatisticsFigure>
+
+        <StatisticsFigure
+            Value="@(hasReachedRegularDayCount ? FormatCount(activity.RegularUserCount) : null)"
+            Label="@($"{used} vfKI minst {UserActivity.RegularDayCount} dager")"
+        >
+            @if (!hasReachedRegularDayCount)
+            {
+                <StatisticsFigureNote>Vises fra @UserActivity.RegularDayCount. @month</StatisticsFigureNote>
+            }
+            else
+            {
+                @if (activity.ActiveUserCount > 0)
+                {
+                    <StatisticsFigureNote>@FormatShare(activity.RegularUserCount, activity.ActiveUserCount) av @FormatCount(activity.ActiveUserCount) brukere</StatisticsFigureNote>
+                }
+                <StatisticsFigureNote>@comparisonSpan: @FormatCount(context.ComparisonActivity.RegularUserCount)</StatisticsFigureNote>
+            }
+        </StatisticsFigure>
+
+        <StatisticsFigure
+            Value="@(hasReachedFrequentDayCount ? FormatCount(activity.FrequentUserCount) : null)"
+            Label="@($"{used} vfKI minst {UserActivity.FrequentDayCount} dager")"
+        >
+            @if (!hasReachedFrequentDayCount)
+            {
+                <StatisticsFigureNote>Vises fra @UserActivity.FrequentDayCount. @month</StatisticsFigureNote>
+            }
+            else
+            {
+                @if (activity.ActiveUserCount > 0)
+                {
+                    <StatisticsFigureNote>@FormatShare(activity.FrequentUserCount, activity.ActiveUserCount) av @FormatCount(activity.ActiveUserCount) brukere</StatisticsFigureNote>
+                }
+                <StatisticsFigureNote>@comparisonSpan: @FormatCount(context.ComparisonActivity.FrequentUserCount)</StatisticsFigureNote>
+            }
+        </StatisticsFigure>
+    </div>
+
+    @if (all.QuotaUnits > 0)
+    {
+        <details class="ds-details statistics-details" data-color="neutral">
+            <summary>Vis bruk per enhet for @FormatMonth(context.Filter)</summary>
+            <div class="statistics-details-content">
+                <p class="ds-paragraph">
+                    Enhetene er Company og Department fra Entra ID.
+                    Enheter med under @UsageByUnit.MinimumGroupSize brukere vises ikke hver for seg, men er med i tallene.
+                </p>
+
+                <table class="ds-table usage-units">
+                    <thead>
+                        <tr>
+                            <th scope="col">Enhet</th>
+                            <th scope="col">Brukere</th>
+                            <th scope="col" colspan="2">Andel av bruken</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in ListRows(context.ByUnit))
+                        {
+                            <tr>
+                                <th scope="row">
+                                    @if (row.Company is not null)
+                                    {
+                                        <span class="ds-paragraph usage-unit-company" data-size="sm">@row.Company</span>
+                                    }
+                                    @row.Name
+                                </th>
+                                <td>@FormatCount(row.Usage.ActiveUserCount)</td>
+                                <td>
+                                    <meter min="0" max="@all.QuotaUnits" value="@row.Usage.QuotaUnits" aria-hidden="true"></meter>
+                                </td>
+                                <td>@FormatShare(row.Usage.QuotaUnits, all.QuotaUnits)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </details>
+    }
+</StatisticsBlock>
