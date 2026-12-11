@@ -9,7 +9,7 @@ public sealed class UsageStatisticsRepository(IDbContextFactory<AppDbContext> fa
 {
     // One sum per user and unit with any row in the filter's span; rows
     // without quota units count as nothing.
-    public async Task<IReadOnlyList<UnitSpend>> GetSpendPerUserAndUnitAsync(UsageStatisticsFilter filter, CancellationToken ct)
+    public async Task<IReadOnlyList<UnitSpend>> ListSpendPerUserAndUnitAsync(UsageStatisticsFilter filter, CancellationToken ct)
     {
         await using var db = await factory.CreateDbContextAsync(ct);
 
@@ -64,8 +64,7 @@ public sealed class UsageStatisticsRepository(IDbContextFactory<AppDbContext> fa
     }
 
     // The chats and messages per assistant and user in the span, with the
-    // assistant's name and visibility as they are now and whether the user is
-    // its owner: unknown, so null and false, for a deleted assistant.
+    // assistant's name and visibility as they are now.
     public async Task<IReadOnlyList<AssistantUserUsage>> ListAssistantUserUsagesAsync(UsageStatisticsFilter filter, CancellationToken ct)
     {
         await using var db = await factory.CreateDbContextAsync(ct);

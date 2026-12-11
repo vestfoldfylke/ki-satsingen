@@ -29,7 +29,7 @@ public partial class UsageQuotaBlock : ComponentBase
     private async Task<UsageQuotaDistribution> LoadAsync(UsageStatisticsFilter filter, CancellationToken ct)
     {
         var spentAsOf = DateTimeOffset.UtcNow;
-        var quotaUnitsPerUser = await Repository.GetQuotaUnitsPerUserAsync(filter, ct);
+        var quotaUnitsPerUser = await Repository.ListQuotaUnitsPerUserAsync(filter, ct);
 
         return new UsageQuotaDistribution(filter, quotaUnitsPerUser, spentAsOf);
     }

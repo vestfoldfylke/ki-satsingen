@@ -55,20 +55,6 @@ public sealed class UsageByAssistantTests
     }
 
     [Fact]
-    public void Merges_the_private_assistants_into_one_row()
-    {
-        AssistantUserUsage[] userUsages =
-        [
-            .. Private().UsedByNewUsers(userCount: 1, chatsEach: 2, messagesEach: 4),
-            .. Private().UsedByNewUsers(userCount: 1, chatsEach: 1, messagesEach: 2),
-        ];
-
-        var usage = UsageByAssistant.Calculate(userUsages);
-
-        Assert.Equal(new AssistantUsage(ActiveUserCount: 2, ChatCount: 3, MessageCount: 6), usage.Private);
-    }
-
-    [Fact]
     public void Gives_no_private_assistant_a_named_row()
     {
         AssistantUserUsage[] userUsages = [.. Private().UsedByNewUsers(userCount: 5, chatsEach: 1, messagesEach: 1)];

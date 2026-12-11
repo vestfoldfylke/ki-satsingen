@@ -198,7 +198,7 @@ public sealed class UsageStatisticsRepositoryTests(PostgresFixture fixture) : IA
         await SeedRowAsync(UserId, December.Start.AddMicroseconds(-1), quotaUnits: 4_000, "Utdanning", "Fagopplæring");
         await SeedRowAsync(UserId, December.End, quotaUnits: 4_000, "Utdanning", "Fagopplæring");
 
-        var spends = await Repo.GetSpendPerUserAndUnitAsync(December, CancellationToken.None);
+        var spends = await Repo.ListSpendPerUserAndUnitAsync(December, CancellationToken.None);
 
         Assert.Equal(
             [new UnitSpend(UserId, "Utdanning", "Fagopplæring", 120), new UnitSpend(UserId, "Utdanning", "Skoleutvikling", 0)],

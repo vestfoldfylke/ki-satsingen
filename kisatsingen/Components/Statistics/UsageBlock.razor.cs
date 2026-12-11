@@ -23,7 +23,7 @@ public partial class UsageBlock : ComponentBase
     {
         var asOf = DateTimeOffset.UtcNow;
         var comparisonSpan = filter.ForSameSpanOfPreviousMonth(asOf);
-        var spends = await Repository.GetSpendPerUserAndUnitAsync(filter, ct);
+        var spends = await Repository.ListSpendPerUserAndUnitAsync(filter, ct);
         var userDays = await Repository.ListUserDaysAsync(filter, ct);
         var comparisonUserDays = await Repository.ListUserDaysAsync(comparisonSpan, ct);
 

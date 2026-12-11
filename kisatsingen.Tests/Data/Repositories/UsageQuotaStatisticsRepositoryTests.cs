@@ -52,7 +52,7 @@ public sealed class UsageQuotaStatisticsRepositoryTests(PostgresFixture fixture)
         await SeedRowAsync(UserId, December.End, quotaUnits: 4_000);
         await SeedRowAsync(OtherUserId, December.Start.AddDays(3), quotaUnits: 7);
 
-        var quotaUnitsPerUser = await Repo.GetQuotaUnitsPerUserAsync(December, CancellationToken.None);
+        var quotaUnitsPerUser = await Repo.ListQuotaUnitsPerUserAsync(December, CancellationToken.None);
 
         Assert.Equal([7, 120], quotaUnitsPerUser.Order());
     }
@@ -62,7 +62,7 @@ public sealed class UsageQuotaStatisticsRepositoryTests(PostgresFixture fixture)
     {
         await SeedRowAsync(UserId, December.Start.AddDays(1), quotaUnits: null);
 
-        var quotaUnitsPerUser = await Repo.GetQuotaUnitsPerUserAsync(December, CancellationToken.None);
+        var quotaUnitsPerUser = await Repo.ListQuotaUnitsPerUserAsync(December, CancellationToken.None);
 
         Assert.Equal([0], quotaUnitsPerUser);
     }

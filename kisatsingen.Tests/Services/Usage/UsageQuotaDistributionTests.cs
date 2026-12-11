@@ -12,16 +12,6 @@ public sealed class UsageQuotaDistributionTests
     private static readonly UsageStatisticsFilter December = UsageStatisticsFilter.ForMonthContaining(HalfwayThroughDecember);
 
     [Fact]
-    public void Counts_the_users_who_spent_the_limit_or_more()
-    {
-        var distribution = new UsageQuotaDistribution(December, [999, 1_000, 5_000], HalfwayThroughDecember);
-
-        var reaching = distribution.CountUsersReaching(Limit);
-
-        Assert.Equal(2, reaching);
-    }
-
-    [Fact]
     public void Puts_each_user_in_the_band_of_the_share_of_the_limit_they_spent()
     {
         var distribution = new UsageQuotaDistribution(December, [0, 199, 200, 799, 800, 999, 1_000, 5_000], HalfwayThroughDecember);

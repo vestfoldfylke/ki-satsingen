@@ -10,7 +10,7 @@ public sealed record UsageOverview(
 {
     public bool IsInProgress => Filter.End > AsOf;
 
-    // On the 4th, a user can have used it on 4 days: today counts.
+    // On the 4th, a user can have used vfKI on 4 days, today included.
     public bool HasReachedDayOfMonth(int day) =>
         !IsInProgress || DateTimeService.GetTimeZonedDateTimeOffset(AsOf).Day >= day;
 }

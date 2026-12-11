@@ -5,9 +5,9 @@ namespace kisatsingen.Data.Repositories;
 
 public sealed class UsageQuotaStatisticsRepository(IDbContextFactory<AppDbContext> factory)
 {
-    // One sum per user with any row in the filter's month; rows without quota
+    // One sum per user with any row in the filter's span; rows without quota
     // units count as nothing.
-    public async Task<IReadOnlyList<long>> GetQuotaUnitsPerUserAsync(UsageStatisticsFilter filter, CancellationToken ct)
+    public async Task<IReadOnlyList<long>> ListQuotaUnitsPerUserAsync(UsageStatisticsFilter filter, CancellationToken ct)
     {
         await using var db = await factory.CreateDbContextAsync(ct);
 
