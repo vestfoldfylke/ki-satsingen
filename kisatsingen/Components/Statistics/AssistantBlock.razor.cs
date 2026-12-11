@@ -23,12 +23,12 @@ public partial class AssistantBlock : ComponentBase
         var comparisonUserUsages = await Repository.ListAssistantUserUsagesAsync(comparisonSpan, ct);
 
         return new AssistantOverview(
-            filter,
-            messageCount,
-            UsageByAssistant.Calculate(userUsages),
-            privateAssistantCount,
-            comparisonSpan,
-            UsageByAssistant.Calculate(comparisonUserUsages));
+            Filter: filter,
+            MessageCount: messageCount,
+            ByAssistant: UsageByAssistant.Calculate(userUsages),
+            PrivateAssistantCount: privateAssistantCount,
+            ComparisonSpan: comparisonSpan,
+            ComparisonByAssistant: UsageByAssistant.Calculate(comparisonUserUsages));
     }
 
     private static IReadOnlyList<NamedAssistantUsage> ListRows(UsageByAssistant byAssistant)

@@ -28,12 +28,12 @@ public partial class UsageBlock : ComponentBase
         var comparisonUserDays = await Repository.ListUserDaysAsync(comparisonSpan, ct);
 
         return new UsageOverview(
-            filter,
-            asOf,
-            UsageByUnit.Calculate(spends),
-            UserActivity.Count(userDays),
-            comparisonSpan,
-            UserActivity.Count(comparisonUserDays));
+            Filter: filter,
+            AsOf: asOf,
+            ByUnit: UsageByUnit.Calculate(spends),
+            Activity: UserActivity.Count(userDays),
+            ComparisonSpan: comparisonSpan,
+            ComparisonActivity: UserActivity.Count(comparisonUserDays));
     }
 
     private static IReadOnlyList<UnitRow> ListRows(UsageByUnit byUnit)

@@ -16,7 +16,11 @@ public sealed class UsageStatisticsRepository(IDbContextFactory<AppDbContext> fa
         return await db.UsageRecords
             .Where(u => u.Timestamp >= filter.Start && u.Timestamp < filter.End)
             .GroupBy(u => new { u.UserId, u.Company, u.Department })
-            .Select(spend => new UnitSpend(spend.Key.UserId, spend.Key.Company, spend.Key.Department, spend.Sum(u => u.QuotaUnits) ?? 0))
+            .Select(spend => new UnitSpend(
+                UserId: spend.Key.UserId,
+                Company: spend.Key.Company,
+                Department: spend.Key.Department,
+                QuotaUnits: spend.Sum(u => u.QuotaUnits) ?? 0))
             .ToListAsync(ct);
     }
 

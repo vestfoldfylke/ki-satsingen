@@ -27,7 +27,7 @@ public partial class ChatBlock : ComponentBase
         var chats = await Repository.CountChatsAsync(filter, ct);
         var comparisonChats = await Repository.CountChatsAsync(comparisonSpan, ct);
 
-        return new ChatOverview(filter, chats, comparisonSpan, comparisonChats);
+        return new ChatOverview(Filter: filter, Chats: chats, ComparisonSpan: comparisonSpan, ComparisonChats: comparisonChats);
     }
 
     private IEnumerable<ModelRow> ListModelRows(ChatCounts chats) =>
