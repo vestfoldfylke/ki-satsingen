@@ -106,6 +106,26 @@ public sealed class UsageStatisticsRepository(IDbContextFactory<AppDbContext> fa
             ct);
     }
 
+    public async Task<IReadOnlyList<ProviderKindTokens>> ListTokensPerProviderAndKindAsync(UsageStatisticsFilter filter, CancellationToken ct)
+    {
+        await using var db = await factory.CreateDbContextAsync(ct);
+
+        return await db.UsageRecords
+            .Where(u => u.Timestamp >= filter.Start && u.Timestamp < filter.End)
+            .GroupBy(u => new { u.Provider, u.Kind })
+            .Select(rows => new ProviderKindTokens(
+                rows.Key.Provider,
+                rows.Key.Kind,
+                rows.Sum(u => u.InputTokens) ?? 0,
+                rows.Sum(u => u.EstimatedInputTokens) ?? 0,
+                rows.Count(u => u.CachedInputTokens != null) == 0 ? null : rows.Sum(u => u.CachedInputTokens),
+                rows.Sum(u => u.OutputTokens) ?? 0,
+                rows.Sum(u => u.EstimatedOutputTokens) ?? 0,
+                rows.Count(u => u.ReasoningTokens != null) == 0 ? null : rows.Sum(u => u.ReasoningTokens),
+                rows.Sum(u => (long?)u.WebSearchCount) ?? 0))
+            .ToListAsync(ct);
+    }
+
     // A message is a ChatTurn row: one per message a model answered, fully or
     // in part.
     private static IQueryable<UsageRecord> QueryMessages(AppDbContext db, UsageStatisticsFilter filter) =>

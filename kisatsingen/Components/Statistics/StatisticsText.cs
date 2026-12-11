@@ -35,5 +35,5 @@ public static class StatisticsText
     }
 
     // "15 277": large counts grouped as Norwegian writes them.
-    public static string FormatCount(int count) => count.ToString("N0", CultureInfo.CurrentCulture);
+    public static string FormatCount(long count) => count.ToString("N0", CultureInfo.CurrentCulture);
 }

@@ -221,4 +221,57 @@ public sealed class UsageStatisticsRepositoryTests(PostgresFixture fixture) : IA
             [new UserDay(UserId, new DateOnly(2026, 12, 1)), new UserDay(UserId, new DateOnly(2026, 12, 2)), new UserDay(OtherUserId, new DateOnly(2026, 12, 31))],
             userDays.OrderBy(userDay => userDay.Day));
     }
+
+    [Fact]
+    public async Task Sums_the_tokens_inside_the_span_per_provider_and_kind_keeping_unreported_columns_null()
+    {
+        await SeedTokenRowAsync(UsageKind.ChatTurn, "OpenAI", December.Start, inputTokens: 100, cachedInputTokens: 40, outputTokens: 10, reasoningTokens: 3);
+        await SeedTokenRowAsync(UsageKind.ChatTurn, "OpenAI", December.End.AddMicroseconds(-1), inputTokens: 50, estimatedInputTokens: 5, estimatedOutputTokens: 7);
+        await SeedTokenRowAsync(UsageKind.WebSearch, "OpenAI", December.Start.AddDays(1), inputTokens: 20, webSearchCount: 2);
+        await SeedTokenRowAsync(UsageKind.ChatTurn, "Mistral AI", December.Start.AddDays(1), inputTokens: 30);
+        await SeedTokenRowAsync(UsageKind.ChatTurn, "OpenAI", December.End, inputTokens: 1_000);
+
+        var tokens = await Repo.ListTokensPerProviderAndKindAsync(December, CancellationToken.None);
+
+        Assert.Equal(
+            [
+                new ProviderKindTokens("Mistral AI", UsageKind.ChatTurn, 30, 0, CachedInputTokens: null, 0, 0, ReasoningTokens: null, 0),
+                new ProviderKindTokens("OpenAI", UsageKind.ChatTurn, 150, 5, CachedInputTokens: 40, 10, 7, ReasoningTokens: 3, 0),
+                new ProviderKindTokens("OpenAI", UsageKind.WebSearch, 20, 0, CachedInputTokens: null, 0, 0, ReasoningTokens: null, 2),
+            ],
+            tokens.OrderBy(kind => kind.Provider, StringComparer.Ordinal).ThenBy(kind => kind.Kind));
+    }
+
+    private async Task SeedTokenRowAsync(
+        UsageKind kind,
+        string provider,
+        DateTimeOffset timestamp,
+        long? inputTokens = null,
+        long? estimatedInputTokens = null,
+        long? cachedInputTokens = null,
+        long? outputTokens = null,
+        long? estimatedOutputTokens = null,
+        long? reasoningTokens = null,
+        int? webSearchCount = null)
+    {
+        await using var db = await Factory.CreateDbContextAsync();
+        db.UsageRecords.Add(new UsageRecord
+        {
+            Id = Guid.NewGuid(),
+            Kind = kind,
+            UserId = UserId,
+            Timestamp = timestamp,
+            Provider = provider,
+            ModelId = "gpt-6-luna",
+            InputTokens = inputTokens,
+            EstimatedInputTokens = estimatedInputTokens,
+            CachedInputTokens = cachedInputTokens,
+            OutputTokens = outputTokens,
+            EstimatedOutputTokens = estimatedOutputTokens,
+            ReasoningTokens = reasoningTokens,
+            Status = kind == UsageKind.ChatTurn ? TurnStatus.Completed : null,
+            WebSearchCount = webSearchCount,
+        });
+        await db.SaveChangesAsync();
+    }
 }
