@@ -1,3 +1,4 @@
+using System.Globalization;
 using kisatsingen.Services;
 using kisatsingen.Services.Usage;
 using Microsoft.AspNetCore.Components;
@@ -32,6 +33,7 @@ public partial class StatisticsFilterBar : ComponentBase
         return months;
     }
 
+    // "Desember 2026": the month stands alone, as in a menu.
     private static string FormatMonth(UsageStatisticsFilter month) =>
-        DateTimeService.GetTimeZonedDateTimeOffsetString(month.Start, "MMMM yyyy");
+        CultureInfo.CurrentCulture.TextInfo.ToTitleCase(DateTimeService.GetTimeZonedDateTimeOffsetString(month.Start, "MMMM yyyy"));
 }

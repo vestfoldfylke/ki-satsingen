@@ -3,9 +3,10 @@
 @attribute [Authorize(Policy = AuthorizationPolicies.IsAdministrator)]
 
 <div class="usage-page page-centered">
-    <h1 class="ds-heading" data-size="md">Bruksstatistikk</h1>
-
-    <StatisticsFilterBar @bind-Current="Filter" />
+    <header class="usage-page-header">
+        <h1 class="ds-heading" data-size="md">Bruksstatistikk</h1>
+        <StatisticsFilterBar @bind-Current="Filter" />
+    </header>
 
     <UsageBlock Filter="Filter" />
 

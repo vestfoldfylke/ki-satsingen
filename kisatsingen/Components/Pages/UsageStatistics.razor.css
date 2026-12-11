@@ -1,3 +1,8 @@
-.usage-page > h1 {
-    padding-bottom: 1rem;
+.usage-page-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--ds-size-4);
+    margin-block-end: var(--ds-size-8);
 }
